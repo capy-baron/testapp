@@ -204,27 +204,35 @@ function showLag(){$('lag').textContent=S.lag==null?`${estLag()}ms（推定）`:
 function bumpLag(v){S.lag=Math.max(0,Math.min(600,(S.lag??estLag())+v));save();showLag();draw()}
 async function calibrate(){
   if(busy)return;stopPractice();if(!await ensureMic())return;setErr('');busy=true;take=null;result=null;
-  const beat=.6,n=12,st=ctx.currentTime+.6,buf=new Float32Array(an.fftSize),on=[];
+  // 1秒ごとのクリック（最初の4つは聞くだけ）。遅れが大きいBluetoothでも取り違えないよう間隔を広めに
+  const beat=1,n=12,st=ctx.currentTime+.6,buf=new Float32Array(an.fftSize),on=[],recent=[];
   for(let i=0;i<n;i++)click(st+i*beat,i<4);
-  let floor=0,fc=0,quiet=0,prevT=null;
+  let floor=0,fc=0,quiet=0;
   const step=()=>{
     const now=ctx.currentTime;an.getFloatTimeDomainData(buf);
     let r=0;for(let i=buf.length-256;i<buf.length;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/256);
     const t=now-128/ctx.sampleRate;
     if(now<st){floor+=r;fc++}
     else{
-      const th=Math.max(.02,(floor/Math.max(1,fc))*5);
-      if(r>th){if(quiet>=6)on.push(t);quiet=0}else quiet++;
+      // 声の立ち上がり：静かな状態から、周りの音量の数倍に跳ね上がった瞬間
+      const base=Math.max(floor/Math.max(1,fc),1e-4),avg=recent.length?recent.reduce((a,b)=>a+b)/recent.length:base;
+      const th=Math.max(.006,base*4,avg*2.5);
+      if(r>th){if(quiet>=4)on.push(t);quiet=0}else quiet++;
+      recent.push(r);if(recent.length>12)recent.shift();
       const k=Math.floor((now-st)/beat);
       $('count').textContent=k<4?4-k:'';
       $('status').textContent=k<4?'聞くだけ：4つ数えて…':'クリックに合わせて「タッ」と短く言ってください';
     }
-    if(now<st+n*beat+.5){requestAnimationFrame(step);return}
+    if(now<st+n*beat+.9){requestAnimationFrame(step);return}
     busy=false;$('count').textContent='';
-    const diffs=on.map(o=>{let best=null;for(let i=4;i<n;i++){const d=o-(st+i*beat);if(best==null||Math.abs(d)<Math.abs(best))best=d}return best}).filter(d=>d!=null&&d>-.15&&d<.45).sort((a,b)=>a-b);
-    if(diffs.length<4){$('status').textContent='うまく測れませんでした。もう少しはっきり「タッ」と言ってみてください';return}
-    S.lag=Math.max(0,Math.round(diffs[diffs.length>>1]*1000));save();showLag();
-    $('status').textContent=`ラグは ${S.lag}ms でした。これで補正します`;draw();
+    // 各クリックの後で最初に出た声を、そのクリックへの反応とみなす（0〜0.9秒の遅れまで対応）
+    const clicks=Array.from({length:n-4},(_,i)=>st+(i+4)*beat),first=new Map();
+    on.forEach(o=>{let k=-1;clicks.forEach((c,i)=>{if(c<=o+.12)k=i});if(k<0)return;const d=o-clicks[k];if(d>=-.12&&d<=.9&&!first.has(k))first.set(k,d)});
+    const ds=[...first.values()].sort((a,b)=>a-b);
+    if(ds.length<3){$('status').textContent='うまく測れませんでした。静かな場所で、クリックのたびに「タッ」とはっきり言ってみてください';return}
+    S.lag=Math.max(0,Math.round(ds[ds.length>>1]*1000));save();showLag();
+    $('status').textContent=`ラグは ${S.lag}ms でした。これで補正します`+(S.lag>250?'（Bluetoothイヤホンは遅れが大きめです。有線イヤホンだとより安定します）':'');
+    draw();
   };
   requestAnimationFrame(step);
 }
