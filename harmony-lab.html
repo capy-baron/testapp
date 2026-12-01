@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ハモり練習ラボ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 練習室の道具。遊び心は「変わり種ハモり」の色だけ
+   IDEA: 二段の譜面。主旋律（青緑）の上下にハモり（朱）の帯を重ねて動かす
+   PICTURE: ピアノロール。音の帯に音程名（長3・完5…）を書き込む
+   COLOUR/TYPE: 生成りと墨、青緑と朱。Zen Kaku Gothic New
+   LAYOUT: 1列。グラフ→ハモりの作り方→歌って判定→メロディ編集 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ea,#13151b);--panel:light-dark(#fffdf8,#1c1f27);--ink:light-dark(#1d1f24,#ecebe6);
+--mut:light-dark(#6c6f77,#9aa0ab);--line:light-dark(#e3ded3,#2b2f3a);--grid:light-dark(#ece8de,#232731);
+--mel:light-dark(#2a8794,#57c4d1);--har:light-dark(#d9512f,#ff8a6a);
+--ok:light-dark(#2a9657,#52cf88);--warn:light-dark(#c98c12,#f0bb45);--bad:light-dark(#cc3f33,#ff6a5c);
+--btn:light-dark(#1d1f24,#ecebe6);--btnInk:light-dark(#fffdf8,#13151b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow-x:clip}
+.top{padding:clamp(22px,4vw,44px) max(5vw,16px) 8px;max-width:1080px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 6px;font-weight:900}
+h2{font-size:19px;margin:0 0 12px}
+main{max-width:1080px;margin:0 auto;padding:8px max(5vw,16px) 48px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,24px)}
+.mut{color:var(--mut)}.small{font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:10px 0}
+label{display:flex;flex-direction:column;font-size:13.5px;color:var(--mut);gap:4px}
+label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px;min-height:44px}
+input[type=number],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:44px}
+input[type=number]{width:6.5em}
+textarea{width:100%;min-height:64px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
+input[type=range]{width:9em;min-height:44px;accent-color:var(--mel)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--mel)}
+button{font:inherit;font-size:15px;font-weight:700;border-radius:10px;border:1.5px solid var(--btn);background:transparent;color:var(--ink);padding:9px 16px;min-height:44px;cursor:pointer}
+button.primary{background:var(--har);border-color:var(--har);color:#fff;font-size:17px;padding:10px 24px}
+button.solid{background:var(--btn);color:var(--btnInk)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--mel);outline-offset:2px}
+.fig{position:relative;height:clamp(280px,44vw,420px);border-radius:10px;background:var(--bg);border:1px solid var(--line);touch-action:manipulation}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--mut);margin-top:8px}
+.sw{display:inline-block;width:16px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;margin-top:8px}
+.chip{flex:none;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--bg);white-space:nowrap;cursor:pointer}
+.chip.sel{border-color:var(--har);color:var(--har);font-weight:700}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.types button{text-align:left;font-size:14.5px;padding:8px 12px;border-width:1px;border-color:var(--line);background:var(--bg)}
+.types button small{display:block;font-weight:400;color:var(--mut);font-size:12.5px;line-height:1.35}
+.types button.on{border-color:var(--har);border-width:2px;background:var(--panel)}
+.edit{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.state{font-weight:700}
+.warn{background:light-dark(#fff2d6,#3a2d10);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14.5px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.stat{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:clamp(24px,4vw,34px);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mut)}
+.c-ok{color:var(--ok)}.c-warn{color:var(--warn)}.c-bad{color:var(--bad)}
+.seg{display:inline-flex;border:1.5px solid var(--btn);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:42px}
+.seg button.on{background:var(--btn);color:var(--btnInk)}
+#err{color:var(--bad);font-size:14px;margin:6px 0 0}
+details{margin-top:14px}summary{cursor:pointer;font-weight:700}details li{margin:4px 0}
+@media(max-width:600px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:22px}.seg button{padding:8px 10px;font-size:14px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>ハモり練習ラボ</h1>
+  <p class="mut">短いメロディに3度から変わり種までいろんなハモりを付けて、聴き比べたり、自分で歌って判定したりする。</p>
+  <div id="micWarn" class="warn" hidden></div>
+</header>
+<main>
+<section class="card">
+  <div class="row" style="margin-top:0;align-items:center">
+    <label>メロディ<select id="preset"></select></label>
+    <label>テンポ<input type="number" id="bpm" min="40" max="200" value="84"></label>
+    <button id="play" class="solid">両方を聴く</button>
+    <button id="stopBtn">止める</button>
+  </div>
+  <div class="row" style="margin-top:0">
+    <label>メロディの音量<input type="range" id="melVol" min="0" max="1" step="0.05" value="0.8"></label>
+    <label>ハモりの音量<input type="range" id="harVol" min="0" max="1" step="0.05" value="0.8"></label>
+  </div>
+  <div class="fig" id="figBox"><canvas id="graph"></canvas></div>
+  <div class="legend"><span><span class="sw" style="background:var(--mel)"></span>メロディ</span><span><span class="sw" style="background:var(--har)"></span>ハモり（帯を押すと選べる）</span><span>帯の中の文字＝メロディとの音程</span></div>
+  <div class="chips" id="ivals"></div>
+</section>
+
+<section class="card">
+  <h2>ハモりの付け方</h2>
+  <div class="types" id="types"></div>
+  <div class="row" style="align-items:center">
+    <div class="edit">
+      <span class="small mut" id="selInfo">帯を選んで動かすと自作ハモりになる</span>
+      <button id="dUp" title="音階で1つ上">▲ 音階</button><button id="dDn" title="音階で1つ下">▼ 音階</button>
+      <button id="sUp">＃ 半音上</button><button id="sDn">♭ 半音下</button>
+    </div>
+  </div>
+  <div class="row" style="align-items:center">
+    <button id="octUp">全体を1オクターブ上</button><button id="octDn">全体を1オクターブ下</button>
+    <button id="reroll" hidden>変わり種をもう一回</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>歌って判定</h2>
+  <div class="row" style="align-items:center;margin-top:0">
+    <div class="seg" id="mode"><button data-v="harm" class="on">ハモりを歌う</button><button data-v="mel">メロディを歌う</button></div>
+  </div>
+  <div class="row">
+    <label>くり返し<select id="reps"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label>
+    <label>相手パートの音量<input type="range" id="otherVol" min="0" max="1" step="0.05" value="0.8"></label>
+    <label>自分パートのガイド音<input type="range" id="guideVol" min="0" max="1" step="0.05" value="0.25"></label>
+    <label class="chk"><input type="checkbox" id="click">拍のクリック</label>
+  </div>
+  <div class="row">
+    <label>音程の判定<select id="tol"><option value="10">厳しめ ±10¢</option><option value="20" selected>標準 ±20¢</option><option value="35">ゆるめ ±35¢</option></select></label>
+    <label class="chk"><input type="checkbox" id="fold" checked>オクターブ違いもOK</label>
+    <label class="chk"><input type="checkbox" id="just">純正律寄りで判定</label>
+    <label>遅延補正（ms）<input type="number" id="lat" min="0" max="800" value="120"></label>
+  </div>
+  <div class="row" style="align-items:center">
+    <button id="go" class="primary">録音スタート</button><button id="stop" disabled>停止</button>
+    <button id="showLine" disabled>歌った線を表示</button><button id="clearRes" disabled>結果を消す</button>
+    <span id="state" class="state mut"></span>
+  </div>
+  <div id="result"><p class="mut" style="margin:0">ガイド音を少しずつ下げていって、0でも当たるようになれば、そのハモりは身についている。</p></div>
+</section>
+
+<section class="card">
+  <h2>メロディを自分で書く</h2>
+  <div class="row" style="margin-top:0">
+    <label>キー<select id="key"></select></label>
+    <label>長調／短調<select id="modeSel"><option value="major">長調</option><option value="minor">短調</option></select></label>
+    <label>拍子<select id="bpb"><option value="4">4拍子</option><option value="3">3拍子</option></select></label>
+  </div>
+  <label>メロディ（音名:拍数。拍数を省くと1拍。休符は - ）<textarea id="melTxt"></textarea></label>
+  <label style="margin-top:10px">コード（コード名:拍数。空でもOK。「コードの音」系のハモりに使う）<textarea id="chdTxt" style="min-height:44px"></textarea></label>
+  <label style="margin-top:10px">ハモり（メロディと同じ音数。自作したハモりはここをコピーして保存できる）<textarea id="harTxt"></textarea></label>
+  <div class="row"><button id="apply" class="solid">反映する</button><button id="copy">ハモりをコピー</button><span id="copyMsg" class="mut small"></span></div>
+  <p id="err"></p>
+  <p class="mut small">例：<code>C4 D4 E4:2 | G4:0.5 A4:0.5 G4 E4:2</code>　ドレミ表記（<code>ド4 レ ミ:2</code>）も使える。<code>|</code> は小節の区切りで、無視される。</p>
+  <details><summary>練習のコツ</summary><ul>
+    <li>順番は「3度上 → 3度下 → 6度下 → 5度 → 反行・保続音 → 変わり種」がおすすめ。3度は一番なじむので、まずここで「ハモってる感覚」をつかむ。</li>
+    <li>ガイド音ありで当たったら、ガイドを0にしてもう一回。相手パートの音量を上げると、引っぱられやすくなる分だけ練習になる。</li>
+    <li>長3度は、平均律より約14¢低めにとるとうなりが消えて気持ちよく響く。ピアノに合わせるなら普通の判定、人と声で合わせるなら「純正律寄り」がしっくりくる。</li>
+    <li>変わり種のハモりで「おっ」と思ったら、帯を1〜2音動かして自分好みにし、ハモり欄をコピーして取っておく。</li>
+    <li>マイクを使うので、このファイルはPCのChrome／Edgeで直接開いて、有線イヤホンで練習する。</li>
+  </ul></details>
+</section>
+</main>
+
+<script>
+{
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+function cssCol(n) { probe.style.color = 'var(' + n + ')'; return getComputedStyle(probe).color; }
+const $ = id => document.getElementById(id);
+const NOTE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const noteName = m => NOTE[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+const IV = ['同音', '短2', '長2', '短3', '長3', '完4', '増4', '完5', '短6', '長6', '短7', '長7'];
+const JUST = { 3: 16, 4: -14, 5: -2, 7: 2, 8: 14, 9: -16, 10: -4 };
+
+const PRESETS = [
+  { name: 'J-POPサビ風（オリジナル・ハ長調）', key: 0, mode: 'major', bpb: 4, bpm: 92,
+    mel: '-:0.5 A4:0.5 A4:0.5 G4:0.5 A4 C5 | B4:1.5 A4:0.5 G4 D4 | -:0.5 E4:0.5 G4:0.5 A4:0.5 B4:1.5 G4:0.5 | A4:2.5 -:0.5 E4:0.5 G4:0.5 | A4 C5 C5:0.5 D5 C5:0.5 | B4 G4 -:0.5 G4:0.5 A4:0.5 B4:0.5 | C5:1.5 B4:0.5 A4 G4 | A4:1.5 G4:0.5 F4 E4:0.5 D4:0.5 | C4:3 -:1',
+    chd: 'F:4 G:4 Em:4 Am:4 F:4 G:4 C:2 Am:2 F:2 G:2 C:4' },
+  { name: '切ないバラード（オリジナル・イ短調）', key: 9, mode: 'minor', bpb: 4, bpm: 72,
+    mel: '-:1 E4:0.5 A4:0.5 B4 C5 | C5:1.5 B4:0.5 A4:1.5 E4:0.5 | G4 A4:0.5 B4:1.5 D5:0.5 B4:0.5 | C5:2.5 -:0.5 B4:0.5 C5:0.5 | D5:1.5 C5:0.5 A4 F4 | G#4:1.5 A4:0.5 B4 E4 | A4 C5 B4:1.5 A4:0.5 | A4:4',
+    chd: 'Am:4 F:4 G:4 C:4 Dm:4 E:4 F:2 E:2 Am:4' },
+  { name: '歓喜の歌（ベートーヴェン）', key: 0, mode: 'major', bpb: 4, bpm: 100,
+    mel: 'E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:1.5 D4:0.5 D4:2 | E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4:1.5 C4:0.5 C4:2',
+    chd: 'C:4 G:4 C:4 G:4 C:4 G:4 C:4 G:2 C:2' },
+  { name: 'アメイジング・グレイス（3拍子）', key: 0, mode: 'major', bpb: 3, pick: 1, bpm: 80,
+    mel: 'G3 | C4:2 E4:0.5 C4:0.5 | E4:2 D4 | C4:2 A3 | G3:2 G3 | C4:2 E4:0.5 C4:0.5 | E4:2 D4:0.5 E4:0.5 | G4:5 E4 | G4:2 E4:0.5 C4:0.5 | E4:2 D4 | C4:2 A3 | G3:2 G3 | C4:2 E4:0.5 C4:0.5 | E4:2 D4 | C4:5 -:1',
+    chd: 'C:1 C:3 C:3 F:3 C:3 C:3 C:3 G:3 G:3 C:3 C:3 F:3 C:3 C:3 G:3 C:3 C:3' }
+];
+const TYPES = [
+  { id: 'up3', t: '3度上', d: '一番なじむ王道' },
+  { id: 'down3', t: '3度下', d: '支える側の定番' },
+  { id: 'down6', t: '6度下', d: '3度上を1オクターブ下げた形' },
+  { id: 'up5', t: '5度上', d: '力強く、少し硬い響き' },
+  { id: 'down4', t: '4度下', d: '5度上の裏返し' },
+  { id: 'chordUp', t: 'コードの音・上', d: 'コードに合う一番近い上の音' },
+  { id: 'chordDown', t: 'コードの音・下', d: 'コードに合う一番近い下の音' },
+  { id: 'contrary', t: '反行', d: 'メロディと逆方向に動く' },
+  { id: 'pedal', t: '保続音', d: '1つの音を伸ばし続ける' },
+  { id: 'smooth', t: 'なめらか自動', d: '3〜6度から動きが一番小さい音' },
+  { id: 'random', t: '変わり種', d: '響く音の中からランダム' }
+];
+
+/* ---------- 音程検出 ---------- */
+const SR2 = 16000, WIN = 512, TMIN = Math.floor(SR2 / 1100), TMAX = Math.ceil(SR2 / 65), dBuf = new Float32Array(TMAX + 2);
+function downsample(x, sr) { const r = sr / SR2, n = Math.floor(x.length / r), y = new Float32Array(n), w = Math.max(1, Math.round(r)); for (let i = 0; i < n; i++) { const s = Math.floor(i * r); let a = 0; for (let j = 0; j < w; j++) a += x[s + j] || 0; y[i] = a / w; } return y; }
+function yin(y, o) {
+  const d = dBuf;
+  for (let tau = 1; tau <= TMAX; tau++) { let s = 0; for (let j = 0; j < WIN; j++) { const v = y[o + j] - y[o + j + tau]; s += v * v; } d[tau] = s; }
+  let run = 0; for (let tau = 1; tau <= TMAX; tau++) { run += d[tau]; d[tau] = run > 0 ? d[tau] * tau / run : 1; }
+  let tau = -1; for (let t = TMIN; t <= TMAX; t++) if (d[t] < 0.15) { while (t + 1 <= TMAX && d[t + 1] < d[t]) t++; tau = t; break; }
+  if (tau < 0) return 0;
+  let T = tau; if (tau > 1 && tau < TMAX) { const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = a + c - 2 * b; if (den) T = tau + (a - c) / (2 * den); }
+  return SR2 / T;
+}
+function rmsAt(y, o) { let s = 0; for (let j = 0; j < WIN; j++) s += y[o + j] * y[o + j]; return Math.sqrt(s / WIN); }
+const median = a => { if (!a.length) return NaN; const b = Float64Array.from(a).sort(), h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
+
+/* ---------- 楽譜 ---------- */
+let S = { key: 0, mode: 'major', bpb: 4, pick: 0, mel: [], chords: [], beats: 0 }, harm = [], hType = 'up3', sel = -1, seed = 1;
+const SOL = { 'ド': 0, 'レ': 2, 'ミ': 4, 'ファ': 5, 'ソ': 7, 'ラ': 9, 'シ': 11 };
+function parseNote(tok) {
+  let m = tok.match(/^([A-Ga-g])([#b♯♭]?)(-?\d)?$/), pc;
+  if (m) pc = NOTE.indexOf(m[1].toUpperCase());
+  else { m = tok.match(/^(ド|レ|ミ|ファ|ソ|ラ|シ)([#b♯♭]?)(\d)?$/); if (!m) return null; pc = SOL[m[1]]; }
+  if (m[2] === '#' || m[2] === '♯') pc++; if (m[2] === 'b' || m[2] === '♭') pc--;
+  const oct = m[3] != null ? parseInt(m[3], 10) : 4;
+  return 12 * (oct + 1) + pc;
+}
+function parseSeq(txt, isMel) {
+  const out = []; let s = 0;
+  for (const raw of txt.split(/[\s|｜]+/).filter(Boolean)) {
+    const [nm, dur] = raw.split(/[:：]/); const d = dur == null ? 1 : parseFloat(dur);
+    if (!(d > 0)) throw new Error('拍数が読めない：' + raw);
+    if (isMel) {
+      if (nm === '-' || nm === 'ー' || nm.toUpperCase() === 'R') { out.push({ m: null, s, d }); s += d; continue; }
+      const m = parseNote(nm); if (m == null) throw new Error('音名が読めない：' + raw);
+      out.push({ m, s, d }); s += d;
+    } else out.push(nm);
+  }
+  return out;
+}
+const CQ = { '': [0, 4, 7], m: [0, 3, 7], '7': [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], M7: [0, 4, 7, 11], dim: [0, 3, 6], sus4: [0, 5, 7], aug: [0, 4, 8], '6': [0, 4, 7, 9], m6: [0, 3, 7, 9] };
+function parseChords(txt) {
+  const out = []; let s = 0;
+  for (const raw of txt.split(/[\s|｜]+/).filter(Boolean)) {
+    const [nm, dur] = raw.split(/[:：]/); const d = dur == null ? 4 : parseFloat(dur);
+    const m = nm.match(/^([A-G])([#b]?)(.*)$/); if (!m || !(d > 0)) throw new Error('コードが読めない：' + raw);
+    let r = NOTE.indexOf(m[1]) + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); r = (r + 12) % 12;
+    const q = CQ[m[3]]; if (!q) throw new Error('対応していないコード：' + raw);
+    out.push({ s, d, pcs: q.map(x => (x + r) % 12), name: nm }); s += d;
+  }
+  return out;
+}
+const scale = () => SCALES[S.mode];
+function toDeg(m) { const x = m - S.key, o = Math.floor(x / 12), r = x - 12 * o, sc = scale(); let i = 0; for (let k = 0; k < 7; k++) if (sc[k] <= r) i = k; return o * 7 + i; }
+function fromDeg(d) { const o = Math.floor(d / 7), i = d - 7 * o; return S.key + 12 * o + scale()[i]; }
+const chordAt = s => S.chords.find(c => s >= c.s - 1e-6 && s < c.s + c.d - 1e-6);
+function rng() { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+
+function generate(type) {
+  const mel = S.mel, h = mel.map(() => null), notes = mel.map((n, i) => [n, i]).filter(([n]) => n.m != null);
+  if (!notes.length) return h;
+  const shift = k => { for (const [n, i] of notes) h[i] = fromDeg(toDeg(n.m) + k); };
+  if (type === 'up3') shift(2); else if (type === 'down3') shift(-2); else if (type === 'down6') shift(-5);
+  else if (type === 'up5') shift(4); else if (type === 'down4') shift(-3);
+  else if (type === 'chordUp' || type === 'chordDown') {
+    for (const [n, i] of notes) {
+      const c = chordAt(n.s); if (!c) { h[i] = fromDeg(toDeg(n.m) + (type === 'chordUp' ? 2 : -2)); continue; }
+      const dir = type === 'chordUp' ? 1 : -1;
+      for (let k = 3; k <= 12; k++) { const x = n.m + dir * k; if (c.pcs.includes(((x % 12) + 12) % 12)) { h[i] = x; break; } }
+    }
+  } else if (type === 'contrary') {
+    let d0 = toDeg(notes[0][0].m), h0 = d0 + 2;
+    for (const [n, i] of notes) {
+      const dm = toDeg(n.m); let hd = h0 - (dm - d0);
+      if (hd - dm < 2 || hd - dm > 5) { d0 = dm; h0 = dm + (hd - dm < 2 ? 2 : 5); hd = h0; }
+      h[i] = fromDeg(hd);
+    }
+  } else if (type === 'pedal') {
+    const avg = notes.reduce((a, [n]) => a + n.m, 0) / notes.length, pc = (S.key + 7) % 12;
+    let best = 0, bd = 99; for (let x = 36; x < 90; x++) if (x % 12 === pc && Math.abs(x - (avg + 5)) < bd) { bd = Math.abs(x - (avg + 5)); best = x; }
+    for (const [, i] of notes) h[i] = best;
+  } else if (type === 'smooth' || type === 'random') {
+    const cand = [2, 5, -2, -5, 4, -3]; let prev = null;
+    for (const [n, i] of notes) {
+      const dm = toDeg(n.m); let best = null, bc = 1e9;
+      for (const k of cand) {
+        const x = fromDeg(dm + k), iv = ((Math.abs(x - n.m) % 12) + 12) % 12;
+        let c = [1, 2, 6, 10, 11].includes(iv) ? 50 : 0;
+        c += (Math.abs(k) === 2 || Math.abs(k) === 5) ? 0 : 1.5;
+        c += prev == null ? (k === 2 ? 0 : 3) : Math.abs(x - prev) * 0.8;
+        if (type === 'random') c += rng() * 6;
+        if (c < bc) { bc = c; best = x; }
+      }
+      h[i] = best; prev = best;
+    }
+  }
+  return h;
+}
+function ivLabel(mm, hm) {
+  if (mm == null || hm == null) return '';
+  const d = hm - mm, a = Math.abs(d), base = IV[a % 12], oc = Math.floor(a / 12);
+  const name = a === 12 ? '8度' : (oc ? base + '(+8)' : base);
+  return (d > 0 ? '↑' : d < 0 ? '↓' : '') + name;
+}
+
+/* ---------- 画面 ---------- */
+const store = { get(k, d) { try { const v = localStorage.getItem('hm_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('hm_' + k, JSON.stringify(v)); } catch (e) {} } };
+$('preset').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('') + '<option value="-1">自分で書いたメロディ</option>';
+$('key').innerHTML = NOTE.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+$('types').innerHTML = TYPES.map(t => `<button data-t="${t.id}">${t.t}<small>${t.d}</small></button>`).join('');
+for (const id of ['melVol', 'harVol', 'bpm', 'reps', 'otherVol', 'guideVol', 'tol']) { const v = store.get(id, null); if (v != null) $(id).value = v; $(id).addEventListener('change', () => store.set(id, $(id).value)); }
+for (const id of ['fold', 'just', 'click']) { const v = store.get(id, null); if (v != null) $(id).checked = v; $(id).addEventListener('change', () => { store.set(id, $(id).checked); if (lastScore) rescore(); }); }
+try { const pl = localStorage.getItem('pl_lat'); $('lat').value = store.get('lat', pl != null ? JSON.parse(pl) : 120); } catch (e) {}
+$('lat').addEventListener('change', () => store.set('lat', $('lat').value));
+$('tol').addEventListener('change', () => { if (lastScore) rescore(); });
+
+function fmtSeq(arr, mel) { return mel.map((n, i) => { const v = arr ? arr[i] : n.m; const nm = v == null ? '-' : noteName(v); return n.d === 1 ? nm : nm + ':' + (+n.d.toFixed(3)); }).join(' '); }
+function syncText() { $('harTxt').value = fmtSeq(harm, S.mel); }
+function loadPreset(i) {
+  const p = PRESETS[i]; if (!p) return;
+  $('key').value = p.key; $('modeSel').value = p.mode; $('bpb').value = p.bpb || 4; S.pick = p.pick || 0; if (p.bpm) { $('bpm').value = p.bpm; } $('melTxt').value = p.mel; $('chdTxt').value = p.chd;
+  applyScore(true);
+}
+function applyScore(regen) {
+  $('err').textContent = '';
+  try {
+    const mel = parseSeq($('melTxt').value, true); if (!mel.some(n => n.m != null)) throw new Error('メロディに音がない');
+    const chords = $('chdTxt').value.trim() ? parseChords($('chdTxt').value) : [];
+    S = { key: +$('key').value, mode: $('modeSel').value, bpb: +$('bpb').value || 4, pick: +$('preset').value >= 0 ? (PRESETS[+$('preset').value].pick || 0) : 0, mel, chords, beats: mel.reduce((a, n) => Math.max(a, n.s + n.d), 0) };
+  } catch (e) { $('err').textContent = e.message; return false; }
+  if (regen) { harm = generate(hType); syncText(); }
+  else {
+    const toks = parseSeq($('harTxt').value, false), notesIdx = S.mel.map((n, i) => i).filter(i => S.mel[i].m != null);
+    const hn = toks.filter(t => !(t === '-' || t === 'ー' || t.toUpperCase() === 'R'));
+    if (hn.length !== notesIdx.length) { harm = generate(hType); syncText(); $('err').textContent = `ハモりの音数（${hn.length}）がメロディ（${notesIdx.length}）と合わないので、自動のハモりにした`; }
+    else {
+      harm = S.mel.map(() => null);
+      for (let k = 0; k < hn.length; k++) { const m = parseNote(hn[k]); if (m == null) { $('err').textContent = 'ハモりの音名が読めない：' + hn[k]; return false; } harm[notesIdx[k]] = m; }
+      setType(null);
+    }
+  }
+  sel = -1; lastScore = null; live = []; render(); return true;
+}
+function setType(t) {
+  hType = t; [...$('types').children].forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('reroll').hidden = t !== 'random';
+}
+$('types').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setType(b.dataset.t); if (b.dataset.t === 'random') seed = (Math.random() * 1e9) | 0; harm = generate(hType); syncText(); sel = -1; lastScore = null; live = []; render(); playBoth(); });
+$('reroll').addEventListener('click', () => { seed = (Math.random() * 1e9) | 0; harm = generate('random'); syncText(); lastScore = null; live = []; render(); playBoth(); });
+$('preset').addEventListener('change', () => { store.set('preset2', $('preset').value); if (+$('preset').value >= 0) loadPreset(+$('preset').value); });
+$('apply').addEventListener('click', () => { $('preset').value = '-1'; applyScore(false); store.set('custom', { mel: $('melTxt').value, chd: $('chdTxt').value, har: $('harTxt').value, key: $('key').value, mode: $('modeSel').value, bpb: $('bpb').value }); });
+$('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('harTxt').value); $('copyMsg').textContent = 'コピーした'; } catch (e) { $('harTxt').select(); $('copyMsg').textContent = '選択したので手動でコピーしてね'; } });
+
+function move(fn) {
+  if (sel < 0 || harm[sel] == null) { $('selInfo').textContent = '先にハモりの帯を押して選んでね'; return; }
+  harm[sel] = fn(harm[sel]); setType(null); syncText(); lastScore = null; live = []; select(sel);
+}
+$('dUp').addEventListener('click', () => move(m => fromDeg(toDeg(m) + 1)));
+$('dDn').addEventListener('click', () => move(m => { const d = toDeg(m); return fromDeg(fromDeg(d) < m ? d : d - 1); }));
+$('sUp').addEventListener('click', () => move(m => m + 1));
+$('sDn').addEventListener('click', () => move(m => m - 1));
+$('octUp').addEventListener('click', () => { harm = harm.map(m => m == null ? null : m + 12); syncText(); lastScore = null; live = []; render(); });
+$('octDn').addEventListener('click', () => { harm = harm.map(m => m == null ? null : m - 12); syncText(); lastScore = null; live = []; render(); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest('textarea,input,select')) return;
+  if (e.key === 'ArrowUp') { e.preventDefault(); $(e.shiftKey ? 'sUp' : 'dUp').click(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); $(e.shiftKey ? 'sDn' : 'dDn').click(); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const idx = S.mel.map((n, i) => i).filter(i => harm[i] != null); if (!idx.length) return; let p = idx.indexOf(sel); p = p < 0 ? 0 : (p + (e.key === 'ArrowRight' ? 1 : -1) + idx.length) % idx.length; select(idx[p]); }
+});
+function select(i) {
+  sel = i; const n = S.mel[i];
+  $('selInfo').textContent = `${S.mel.slice(0, i + 1).filter(x => x.m != null).length}音目：メロディ ${noteName(n.m)} ／ ハモり ${noteName(harm[i])}（${ivLabel(n.m, harm[i])}）`;
+  render(); previewNote(i);
+}
+$('ivals').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) select(+c.dataset.i); });
+
+/* ---------- グラフ ---------- */
+let live = [], ph = null, lastScore = null, geom = null;
+function render() {
+  $('ivals').innerHTML = S.mel.map((n, i) => n.m == null ? '' : `<span class="chip${i === sel ? ' sel' : ''}" data-i="${i}">${esc(ivLabel(n.m, harm[i]))}</span>`).join('');
+  draw();
+}
+function draw() {
+  const c = $('graph'), box = c.parentElement, W = box.clientWidth, H = box.clientHeight, dpr = devicePixelRatio || 1;
+  c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const col = cssCol;
+  g.clearRect(0, 0, W, H);
+  const all = []; S.mel.forEach((n, i) => { if (n.m != null) all.push(n.m); if (harm[i] != null) all.push(harm[i]); });
+  if (!all.length) return;
+  let lo = Math.min(...all) - 2, hi = Math.max(...all) + 2; if (hi - lo < 12) { const m = (lo + hi) / 2; lo = Math.floor(m - 6); hi = Math.ceil(m + 6); }
+  const padL = 42, padR = 10, padT = 22, padB = 10, B = S.beats;
+  const X = b => padL + b / B * (W - padL - padR), Y = m => padT + (hi - m) / (hi - lo + 1) * (H - padT - padB), rowH = (H - padT - padB) / (hi - lo + 1);
+  geom = { X, Y, rowH, lo, hi };
+  g.font = '11px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'right';
+  const sc = scale();
+  for (let m = lo; m <= hi; m++) {
+    const rel = (((m - S.key) % 12) + 12) % 12, inSc = sc.includes(rel);
+    g.fillStyle = inSc ? col('--bg') : col('--grid'); g.fillRect(padL, Y(m) - rowH / 2, W - padL - padR, rowH);
+    if (rowH >= 11 || rel === 0) { g.fillStyle = rel === 0 ? col('--ink') : col('--mut'); g.fillText(noteName(m), padL - 6, Y(m)); }
+  }
+  for (let b = 0; b <= B + 1e-6; b++) { g.strokeStyle = ((b - S.pick) % S.bpb + S.bpb) % S.bpb === 0 ? col('--line') : col('--grid'); g.lineWidth = ((b - S.pick) % S.bpb + S.bpb) % S.bpb === 0 ? 1.5 : 1; g.beginPath(); g.moveTo(X(b), padT); g.lineTo(X(b), H - padB); g.stroke(); }
+  g.textAlign = 'left'; g.fillStyle = col('--mut'); g.font = '12px sans-serif';
+  let lastCx = -1e9; for (const ch of S.chords) { const cx = X(ch.s) + 4, tw = g.measureText(ch.name).width; if (cx < lastCx + 4) continue; g.fillText(ch.name, cx, 11); lastCx = cx + tw; }
+  const bar = (s, d, m, fill, stroke, lw) => { const x = X(s) + 1.5, w = Math.max(3, X(s + d) - X(s) - 3), y = Y(m) - rowH * 0.42, h = rowH * 0.84; g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, Math.min(6, h / 2)); g.fill(); if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } return { x, w, y, h }; };
+  S.mel.forEach(n => { if (n.m != null) { g.globalAlpha = 0.85; bar(n.s, n.d, n.m, col('--mel')); g.globalAlpha = 1; } });
+  g.font = '700 11px sans-serif'; g.textAlign = 'center';
+  S.mel.forEach((n, i) => {
+    if (harm[i] == null) return;
+    let stroke = i === sel ? col('--ink') : null;
+    if (lastScore && lastScore.per[i]) { const st = lastScore.per[i].st; stroke = st === 'ok' ? col('--ok') : st === 'near' ? col('--warn') : col('--bad'); }
+    const r = bar(n.s, n.d, harm[i], col('--har'), stroke, i === sel ? 3 : 2.5);
+    if (r.w >= 30 && r.h >= 12) { g.fillStyle = '#fff'; g.fillText(ivLabel(n.m, harm[i]).replace('↑', '').replace('↓', ''), r.x + r.w / 2, r.y + r.h / 2 + 0.5); }
+  });
+  const target = $('mode').querySelector('.on').dataset.v === 'mel' ? S.mel.map(n => n.m) : harm;
+  for (const p of live) {
+    const i = S.mel.findIndex(n => p.b >= n.s && p.b < n.s + n.d), tg = i >= 0 ? target[i] : null;
+    let m = p.m, colr = col('--mut');
+    if (tg != null) { const d = cents(m, tg); if ($('fold').checked) m = tg + d / 100; const a = Math.abs(d - justOff(i)), tol = +$('tol').value; colr = a <= tol ? col('--ok') : a <= tol * 2.5 ? col('--warn') : col('--bad'); }
+    else if ($('fold').checked) m = m + 12 * Math.round(((lo + hi) / 2 - m) / 12);
+    g.fillStyle = colr; g.beginPath(); g.arc(X(p.b), Y(m), 2.6, 0, 7); g.fill();
+  }
+  if (ph != null) { g.strokeStyle = col('--ink'); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(ph), padT); g.lineTo(X(ph), H - padB); g.stroke(); }
+}
+$('graph').addEventListener('click', e => {
+  if (!geom) return; const r = $('graph').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = -1, bd = 1e9;
+  S.mel.forEach((n, i) => { if (harm[i] == null) return; const x0 = geom.X(n.s), x1 = geom.X(n.s + n.d); if (x < x0 - 4 || x > x1 + 4) return; const dy = Math.abs(y - geom.Y(harm[i])); if (dy < bd) { bd = dy; best = i; } });
+  if (best >= 0 && bd < Math.max(18, geom.rowH * 1.5)) select(best);
+});
+new ResizeObserver(draw).observe($('figBox'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ---------- 音 ---------- */
+let ctx = null, nodes = [];
+function ensureCtx() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+const spb = () => 60 / Math.min(200, Math.max(40, +$('bpm').value || 84));
+function voice(t, dur, m, kind, vol) {
+  if (vol <= 0 || m == null) return;
+  const f = 440 * 2 ** ((m - 69) / 12), g = ctx.createGain(), end = t + dur * 0.94;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.22, t + 0.025); g.gain.setTargetAtTime(vol * 0.15, t + 0.05, 0.2); g.gain.setTargetAtTime(0.0001, end, 0.04);
+  g.connect(ctx.destination);
+  if (kind === 'mel') { const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain(); o1.type = 'triangle'; o1.frequency.value = f; o2.frequency.value = f * 2; g2.gain.value = 0.18; o1.connect(g); o2.connect(g2).connect(g); [o1, o2].forEach(o => { o.start(t); o.stop(end + 0.3); nodes.push(o); }); }
+  else { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.frequency.value = Math.min(2400, f * 4); o.connect(lp).connect(g); g.gain.value; o.start(t); o.stop(end + 0.3); nodes.push(o); }
+}
+function clickAt(t, acc, vol) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = acc ? 1760 : 1175; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.07); nodes.push(o); }
+function stopAll() { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; ph = null; }
+function schedule(T0, reps, melVol, harVol, clicks) {
+  const L = S.beats * spb();
+  for (let k = 0; k < reps; k++) {
+    S.mel.forEach((n, i) => { const t = T0 + k * L + n.s * spb(), d = n.d * spb(); voice(t, d, n.m, 'mel', melVol); voice(t, d, harm[i], 'har', harVol); });
+    if (clicks) for (let b = 0; b < S.beats; b++) clickAt(T0 + k * L + b * spb(), ((b - S.pick) % S.bpb + S.bpb) % S.bpb === 0, 0.35);
+  }
+  return L;
+}
+let playT = null;
+function playBoth() { ensureCtx(); stopAll(); if (rec) return; const T0 = ctx.currentTime + 0.08, L = schedule(T0, 1, +$('melVol').value, +$('harVol').value, false); playT = { T0, L }; requestAnimationFrame(playLoop); }
+function playLoop() { if (!playT || rec) return; const t = ctx.currentTime - playT.T0; if (t > playT.L || !nodes.length) { ph = null; playT = null; draw(); return; } ph = Math.max(0, t / spb()); draw(); requestAnimationFrame(playLoop); }
+function previewNote(i) { ensureCtx(); if (rec) return; stopAll(); const t = ctx.currentTime + 0.03; voice(t, 0.7, S.mel[i].m, 'mel', +$('melVol').value * 0.75); voice(t, 0.7, harm[i], 'har', +$('harVol').value); }
+$('play').addEventListener('click', playBoth);
+$('stopBtn').addEventListener('click', () => { playT = null; stopAll(); draw(); });
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || rec) return; [...$('mode').children].forEach(x => x.classList.toggle('on', x === b)); lastScore = null; live = []; draw(); });
+
+/* ---------- マイクと判定 ---------- */
+let analyser = null, rec = null;
+async function ensureMic() {
+  if (analyser) return true; ensureCtx();
+  const fail = m => { const w = $('micWarn'); w.hidden = false; w.innerHTML = 'マイクが使えません（' + esc(m) + '）。Claudeアプリ内のプレビューではマイクがブロックされます。このHTMLファイルを保存して、<b>PCのChrome / Edge</b>で直接開いてください。聴き比べとハモり作りはこのままでも使えます。'; return false; };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail('マイクAPIがない');
+  try { const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); const src = ctx.createMediaStreamSource(st); analyser = ctx.createAnalyser(); analyser.fftSize = 4096; src.connect(analyser); }
+  catch (e) { return fail(e.name || '拒否された'); }
+  $('micWarn').hidden = true; return true;
+}
+const lbuf = new Float32Array(4096);
+function livePitch() { analyser.getFloatTimeDomainData(lbuf); const y = downsample(lbuf, ctx.sampleRate), o = y.length - WIN - TMAX; if (o < 0 || rmsAt(y, o) < 0.01) return NaN; const f = yin(y, o); return f > 0 ? 69 + 12 * Math.log2(f / 440) : NaN; }
+function cents(u, r) { let d = (u - r) * 100; if ($('fold').checked) d = ((d + 600) % 1200 + 1200) % 1200 - 600; return d; }
+function justOff(i) {
+  if (!$('just').checked) return 0;
+  const sing = $('mode').querySelector('.on').dataset.v, me = sing === 'mel' ? S.mel[i].m : harm[i], other = sing === 'mel' ? harm[i] : S.mel[i].m;
+  if (me == null || other == null) return 0; const d = me - other, iv = Math.abs(d) % 12, o = JUST[iv] || 0; return d >= 0 ? o : -o;
+}
+$('go').addEventListener('click', async () => {
+  if (!(await ensureMic())) return;
+  playT = null; stopAll();
+  const sing = $('mode').querySelector('.on').dataset.v, other = +$('otherVol').value, guide = +$('guideVol').value, reps = +$('reps').value;
+  const nb = S.bpb, T0 = ctx.currentTime + 0.3 + nb * spb();
+  for (let i = 0; i < nb; i++) clickAt(T0 - (nb - i) * spb(), i === 0, 0.5);
+  const L = schedule(T0, reps, sing === 'mel' ? guide : other, sing === 'mel' ? other : guide, $('click').checked);
+  rec = { T0, L, reps, sing, samples: [], end: T0 + reps * L + 0.3 + (+$('lat').value || 0) / 1000 };
+  live = []; lastScore = null; live = []; $('go').disabled = true; $('stop').disabled = false;
+  requestAnimationFrame(recLoop);
+});
+$('stop').addEventListener('click', () => { if (rec) finish(Math.floor((ctx.currentTime - rec.T0) / rec.L)); });
+function recLoop() {
+  if (!rec) return;
+  const now = ctx.currentTime, t = now - rec.T0;
+  if (now >= rec.end) { finish(rec.reps); return; }
+  if (t < 0) $('state').textContent = 'カウント中… ' + Math.ceil(-t / spb());
+  else {
+    const k = Math.min(rec.reps - 1, Math.floor(t / rec.L)); $('state').textContent = `${k + 1} / ${rec.reps} 回目`;
+    ph = (t - k * rec.L) / spb();
+    const m = livePitch(), ts = t - (+$('lat').value || 0) / 1000 - 0.04;
+    if (!isNaN(m) && ts >= 0) { const kk = Math.floor(ts / rec.L), b = (ts - kk * rec.L) / spb(); rec.samples.push({ k: kk, b, m }); if (kk !== rec.curK) { live = []; rec.curK = kk; } live.push({ b, m }); }
+    draw();
+  }
+  requestAnimationFrame(recLoop);
+}
+function scoreRep(samples, sing) {
+  const target = sing === 'mel' ? S.mel.map(n => n.m) : harm, tol = +$('tol').value, per = [], diffs = [];
+  S.mel.forEach((n, i) => {
+    if (target[i] == null) return;
+    const a = n.s + n.d * 0.25, b = n.s + n.d * 0.9, v = samples.filter(p => p.b >= a && p.b < b).map(p => cents(p.m, target[i]) - justOff(i));
+    if (v.length < 3) { per[i] = { st: 'none' }; return; }
+    const d = median(v); diffs.push(d); per[i] = { d, st: Math.abs(d) <= tol ? 'ok' : Math.abs(d) <= tol * 2.5 ? 'near' : 'bad' };
+  });
+  const total = target.filter(x => x != null).length, ok = per.filter(p => p && p.st === 'ok').length;
+  return { per, ok, total, med: diffs.length ? median(diffs) : NaN, sing };
+}
+let reps = [], showLine = false;
+$('showLine').addEventListener('click', () => { if (!lastScore) return; showLine = !showLine; showRep(lastScore.k, lastScore.sing); });
+$('clearRes').addEventListener('click', () => { lastScore = null; live = []; reps = []; $('showLine').disabled = true; $('clearRes').disabled = true; $('result').innerHTML = '<p class="mut" style="margin:0">結果を消した。</p>'; draw(); });
+function finish(doneReps) {
+  const r = rec; rec = null; stopAll(); $('go').disabled = false; $('stop').disabled = true;
+  reps = []; for (let k = 0; k < doneReps; k++) reps.push(r.samples.filter(p => p.k === k));
+  $('state').textContent = doneReps ? `${doneReps}回分を判定` : '1回目の途中で止めたので判定なし';
+  if (!doneReps) { draw(); return; }
+  showRep(reps.length - 1, r.sing);
+}
+function rescore() { if (lastScore) showRep(lastScore.k, lastScore.sing); }
+function showRep(k, sing) {
+  const sc = scoreRep(reps[k], sing); sc.k = k; lastScore = sc;
+  live = showLine ? reps[k].map(p => ({ b: p.b, m: p.m })) : [];
+  $('showLine').disabled = false; $('clearRes').disabled = false; $('showLine').textContent = showLine ? '歌った線を消す' : '歌った線を表示';
+  const pct = Math.round(sc.ok / sc.total * 100), cl = pct >= 80 ? 'c-ok' : pct >= 50 ? 'c-warn' : 'c-bad';
+  const worst = sc.per.map((p, i) => ({ p, i })).filter(x => x.p && x.p.st !== 'ok').sort((a, b) => (Math.abs(b.p.d || 999)) - (Math.abs(a.p.d || 999))).slice(0, 3);
+  const tg = sing === 'mel' ? S.mel.map(n => n.m) : harm, num = i => S.mel.slice(0, i + 1).filter(x => x.m != null).length;
+  const wl = worst.map(x => `${num(x.i)}音目 ${noteName(tg[x.i])}（${esc(ivLabel(S.mel[x.i].m, harm[x.i]))}）${x.p.st === 'none' ? '声なし' : (x.p.d > 0 ? '+' : '') + Math.round(x.p.d) + '¢'}`).join('、');
+  const med = sc.med, tend = isNaN(med) ? '—' : (med > 0 ? '+' : '') + Math.round(med) + '¢';
+  const btns = reps.length > 1 ? '<p class="small">' + reps.map((_, i) => `<button data-rep="${i}" ${i === k ? 'class="solid"' : ''} style="min-height:36px;padding:4px 12px;margin:0 6px 6px 0">${i + 1}回目</button>`).join('') + '</p>' : '';
+  $('result').innerHTML = `<div class="figs">
+    <div class="stat"><span>当たった音</span><b class="${cl}">${sc.ok}/${sc.total}</b></div>
+    <div class="stat"><span>正答率</span><b class="${cl}">${pct}%</b></div>
+    <div class="stat"><span>音程の傾向</span><b>${tend}</b></div></div>
+    <p>${k + 1}回目の結果。${isNaN(med) ? '' : med > 8 ? '全体的に少し高め。' : med < -8 ? '全体的に少し低め。メロディに引っぱられて下がっていないか注意。' : '高い・低いの偏りは小さい。'}${wl ? '外れた音：' + wl : 'すべての音が範囲内。ガイド音を下げてもう一回やってみよう。'}</p>${btns}`;
+  draw();
+}
+$('result').addEventListener('click', e => { const b = e.target.closest('button[data-rep]'); if (b && lastScore) showRep(+b.dataset.rep, lastScore.sing); });
+
+/* ---------- 起動 ---------- */
+const p0 = store.get('preset2', '0'), cu = store.get('custom', null);
+setType('up3');
+if (+p0 < 0 && cu) { $('preset').value = '-1'; $('melTxt').value = cu.mel; $('chdTxt').value = cu.chd; $('harTxt').value = cu.har; $('key').value = cu.key; $('modeSel').value = cu.mode; $('bpb').value = cu.bpb || 4; if (!applyScore(false)) loadPreset(0); }
+else { $('preset').value = p0 >= 0 && PRESETS[+p0] ? p0 : '0'; loadPreset(+$('preset').value); }
+}
+</script>
+</body>
+</html>

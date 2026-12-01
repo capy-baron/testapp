@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フレーズループ練習</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 練習室の道具。静かで実用的、結果だけははっきり大きく
+   IDEA: 譜面台に置いた練習ノート。お手本の線と自分の線を重ねる
+   PICTURE: ピアノロール風グラフ（お手本＝青緑の太線、自分＝ズレで色が変わる線）
+   COLOUR/TYPE: 墨色と生成り、青緑と朱。Zen Kaku Gothic New
+   LAYOUT: 1列。音源→歌う（グラフ大）→結果→準備とテスト */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ea,#13151b);--panel:light-dark(#fffdf8,#1c1f27);--ink:light-dark(#1d1f24,#ecebe6);
+--mut:light-dark(#6c6f77,#9aa0ab);--line:light-dark(#e3ded3,#2b2f3a);--grid:light-dark(#ece8de,#232731);
+--ref:light-dark(#2a8794,#57c4d1);--you:light-dark(#d9512f,#ff8a6a);
+--ok:light-dark(#2a9657,#52cf88);--warn:light-dark(#c98c12,#f0bb45);--bad:light-dark(#cc3f33,#ff6a5c);
+--btn:light-dark(#1d1f24,#ecebe6);--btnInk:light-dark(#fffdf8,#13151b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow-x:clip}
+.top{padding:clamp(22px,4vw,44px) max(5vw,16px) 8px;max-width:1080px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 6px;font-weight:900;letter-spacing:.02em}
+h1 small{font-size:.45em;color:var(--ref);font-weight:700;margin-left:.4em;vertical-align:middle}
+h2{font-size:19px;margin:0 0 12px}
+main{max-width:1080px;margin:0 auto;padding:8px max(5vw,16px) 48px;display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,24px)}
+.mut{color:var(--mut)}.small{font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:10px 0}
+label{display:flex;flex-direction:column;font-size:13.5px;color:var(--mut);gap:4px}
+label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px;min-height:44px}
+input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:44px;width:7.5em}
+select{width:auto}
+input[type=range]{width:9em;min-height:44px;accent-color:var(--ref)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ref)}
+button,.file span{font:inherit;font-size:15px;font-weight:700;border-radius:10px;border:1.5px solid var(--btn);background:transparent;color:var(--ink);padding:9px 16px;min-height:44px;cursor:pointer}
+button.primary{background:var(--you);border-color:var(--you);color:#fff;font-size:17px;padding:10px 26px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,.file input:focus-visible+span{outline:3px solid var(--ref);outline-offset:2px}
+.file{display:inline-flex;flex-direction:row;align-items:center}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file span{display:inline-flex;align-items:center;background:var(--btn);color:var(--btnInk)}
+.wave{position:relative;height:96px;margin-top:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);touch-action:none;cursor:crosshair}
+.wave canvas,.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:clamp(260px,42vw,400px);border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.tuner{position:absolute;top:10px;right:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 12px;font-weight:900;font-size:22px;font-variant-numeric:tabular-nums}
+.tuner small{font-size:14px;font-weight:700;margin-left:6px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13.5px;color:var(--mut);margin-top:8px}
+.lg{display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.lg.ref{background:var(--ref);opacity:.6}.lg.you{background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad))}
+.state{font-weight:700}
+.warn{background:light-dark(#fff2d6,#3a2d10);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14.5px}
+.result .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:clamp(24px,4vw,34px);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mut)}
+.c-ok{color:var(--ok)}.c-warn{color:var(--warn)}.c-bad{color:var(--bad)}
+.result p{margin:12px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14.5px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:700;color:var(--mut);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+tr.sel td{background:var(--bg)}
+tbody tr{cursor:pointer}
+td button{min-height:36px;padding:4px 10px;font-size:13px;margin-left:4px}
+.scroll{overflow-x:auto}
+#testOut table{max-width:520px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:700}
+details li{margin:4px 0}
+@media(max-width:600px){.result .figs{grid-template-columns:repeat(2,minmax(0,1fr))}input[type=number]{width:6.5em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>フレーズループ練習<small>ピッチ×リズム</small></h1>
+  <p class="mut">好きな曲の2〜4小節をくり返し歌って、自分の音程と歌い出しのタイミングをお手本に重ねて確かめる。</p>
+  <div id="micWarn" class="warn" hidden></div>
+</header>
+<main>
+<section class="card">
+  <h2>1. 音源とフレーズ</h2>
+  <div class="row" style="align-items:center;margin-top:0">
+    <label class="file"><input type="file" id="file" accept="audio/*"><span>音源を選ぶ</span></label>
+    <span id="fileName" class="mut small">アカペラかボーカル抽出した音源だと、お手本の音程がきれいに取れる</span>
+  </div>
+  <div class="wave" id="waveBox"><canvas id="wave"></canvas></div>
+  <p class="mut small" style="margin:6px 0 0">波形をドラッグしてフレーズを選ぶ。開始点は小節の頭（1拍目）に合わせるとメトロノームがずれない。</p>
+  <div class="row">
+    <label>開始（秒）<input type="number" id="a" step="0.01" min="0" value="0"></label>
+    <label>終了（秒）<input type="number" id="b" step="0.01" min="0" value="4"></label>
+    <label>BPM<input type="number" id="bpm" min="40" max="240" step="0.1" value="90"></label>
+    <button id="tap">タップでBPM</button>
+    <button id="snap">終了を小節に合わせる</button>
+    <button id="preview">試聴</button>
+  </div>
+  <p id="anaStatus" class="mut small" style="margin:0"></p>
+</section>
+
+<section class="card">
+  <h2>2. 歌う</h2>
+  <div class="fig" id="figBox"><canvas id="graph"></canvas><div id="tuner" class="tuner" hidden></div></div>
+  <div class="legend"><span><span class="lg ref"></span>お手本</span><span><span class="lg you"></span>あなた（緑→黄→赤でズレが大きい）</span><span>下の目盛り：歌い出しの位置（上段お手本・下段あなた）</span></div>
+  <div class="row" style="align-items:center">
+    <button id="go" class="primary">録音スタート</button>
+    <button id="stop" disabled>停止</button>
+    <span id="state" class="state mut"></span>
+  </div>
+  <div class="row">
+    <label>くり返し<select id="reps"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label>
+    <label>メトロノーム<select id="metro">
+      <option value="step" selected>回ごとに減らす</option><option value="all">全部の拍</option><option value="24">2・4拍だけ</option>
+      <option value="1">小節の頭だけ</option><option value="2bar">2小節に1回</option><option value="off">なし</option></select></label>
+    <label>お手本の音量<input type="range" id="refVol" min="0" max="1" step="0.05" value="0.8"></label>
+    <label>クリックの音量<input type="range" id="clkVol" min="0" max="1" step="0.05" value="0.6"></label>
+  </div>
+  <div class="row">
+    <label>ドローン（持続音）<select id="drone"></select></label>
+    <label>ドローンの高さ<select id="droneOct"><option value="2">低</option><option value="3" selected>中</option><option value="4">高</option></select></label>
+    <button id="droneBtn">ドローンだけ鳴らす</button>
+    <label>音程の判定<select id="tol"><option value="10">厳しめ ±10¢</option><option value="20" selected>標準 ±20¢</option><option value="35">ゆるめ ±35¢</option></select></label>
+    <label class="chk"><input type="checkbox" id="fold" checked>オクターブ違いもOK</label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>結果</h2>
+  <div id="result" class="result"><p class="mut" style="margin:0">録音すると、くり返し1回ごとに音程とリズムの結果が出る。履歴の行を押すとその回のグラフに切り替わる。</p></div>
+  <div class="scroll"><table id="hist"><thead><tr><th>回</th><th>音程OK</th><th>音程の傾向</th><th>タイミング</th><th>ばらつき</th><th>聴く</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card">
+  <h2>3. 準備とテスト</h2>
+  <div class="row" style="align-items:center">
+    <label>遅延補正（ms）<input type="number" id="lat" min="0" max="800" step="1" value="120"></label>
+    <button id="cal">自動で測る</button>
+    <span id="calStatus" class="mut small"></span>
+  </div>
+  <p class="mut small">PCやスマホは、音を出すときとマイクで拾うときにそれぞれ遅れが出る。ここを合わせないと、いつも「遅れている」判定になる。<br>測り方：イヤホンを外してスピーカーで「自動で測る」を押すと、クリック音をマイクで拾って自動で測れる。イヤホンのままなら、8回鳴るクリックに合わせて手を叩く。測ったあとの練習は<b>有線イヤホン</b>で（Bluetoothは遅延が大きくて不安定）。</p>
+  <div class="row" style="align-items:center">
+    <button id="micBtn">チューナーをオン</button>
+    <span class="mut small">声やピアノを鳴らして、表示される音名とセントをチューナーアプリと見比べられる。</span>
+  </div>
+  <div class="row" style="align-items:center">
+    <button id="testBtn">検出テスト</button>
+    <span class="mut small">正解がわかっている音を内部で作り、音程検出のズレを測る（マイクは使わない）。</span>
+  </div>
+  <div id="testOut"></div>
+  <details><summary>使い方のコツ</summary><ul>
+    <li>お手本は、ボーカル抽出ツールで声だけにした音源か、自分でピアノのメロディを録った音源がいちばん正確。伴奏入りだと楽器の音を拾って線が乱れる。</li>
+    <li>「回ごとに減らす」は、1回目は全部の拍→2・4拍→小節の頭→なし、とクリックが減っていく。最後の無音の回で崩れなければ、体の中のテンポができている。</li>
+    <li>お手本の音量を0にすると、伴奏なしでどこまで音程を保てるかの確認になる。ドローンを足すとハモり・音程合わせの練習にもなる。</li>
+    <li>音程は「安定した部分」で判定していて、歌い出し直後のしゃくりは判定から外している。</li>
+    <li>タイミングは歌い出しの位置で比べる。±30ms以内ならほぼぴったり、±80msを超えると聴いてもズレがわかる目安。</li>
+  </ul></details>
+</section>
+</main>
+
+<script>
+{
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+function cssCol(n) { probe.style.color = 'var(' + n + ')'; return getComputedStyle(probe).color; }
+const $ = id => document.getElementById(id);
+const NOTE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const noteName = m => NOTE[((Math.round(m) % 12) + 12) % 12] + (Math.floor(Math.round(m) / 12) - 1);
+
+/* ---------- DSP ---------- */
+const SR2 = 16000, HOP = 160, WIN = 512, TMIN = Math.floor(SR2 / 1100), TMAX = Math.ceil(SR2 / 65);
+const HOPS = HOP / SR2, T_OFF = WIN / 2 / SR2;
+const dBuf = new Float32Array(TMAX + 2);
+
+function downsample(x, sr) {
+  const r = sr / SR2, n = Math.floor(x.length / r), y = new Float32Array(n), w = Math.max(1, Math.round(r));
+  for (let i = 0; i < n; i++) { const s = Math.floor(i * r); let acc = 0; for (let j = 0; j < w; j++) acc += x[s + j] || 0; y[i] = acc / w; }
+  return y;
+}
+function yin(y, o) {
+  const d = dBuf;
+  for (let tau = 1; tau <= TMAX; tau++) {
+    let s = 0;
+    for (let j = 0; j < WIN; j++) { const v = y[o + j] - y[o + j + tau]; s += v * v; }
+    d[tau] = s;
+  }
+  d[0] = 1; let run = 0;
+  for (let tau = 1; tau <= TMAX; tau++) { run += d[tau]; d[tau] = run > 0 ? d[tau] * tau / run : 1; }
+  let tau = -1;
+  for (let t = TMIN; t <= TMAX; t++) {
+    if (d[t] < 0.15) { while (t + 1 <= TMAX && d[t + 1] < d[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) return 0;
+  let T = tau;
+  if (tau > 1 && tau < TMAX) { const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = a + c - 2 * b; if (den) T = tau + (a - c) / (2 * den); }
+  return SR2 / T;
+}
+function frameRms(y, o) { let s = 0; for (let j = 0; j < WIN; j++) s += y[o + j] * y[o + j]; return Math.sqrt(s / WIN); }
+function median(arr) { if (!arr.length) return NaN; const a = Float64Array.from(arr).sort(); const h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2; }
+
+function pitchTrack(y, nFixed) {
+  const nAvail = Math.max(0, Math.floor((y.length - WIN - TMAX) / HOP) + 1);
+  const n = nFixed != null ? nFixed : nAvail;
+  const raw = new Float32Array(n).fill(NaN), rms = new Float32Array(n);
+  for (let i = 0; i < Math.min(n, nAvail); i++) {
+    const o = i * HOP; rms[i] = frameRms(y, o);
+    if (rms[i] < 0.002) continue;
+    const f = yin(y, o);
+    if (f > 0) raw[i] = 69 + 12 * Math.log2(f / 440);
+  }
+  const sorted = Float64Array.from(rms).sort();
+  const p90 = sorted[Math.floor(sorted.length * 0.9)] || 0;
+  const thr = Math.max(0.004, p90 * 0.12);
+  for (let i = 0; i < n; i++) if (rms[i] < thr) raw[i] = NaN;
+  const midi = new Float32Array(n).fill(NaN);
+  for (let i = 0; i < n; i++) {
+    if (isNaN(raw[i])) continue;
+    const nb = []; for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < n && !isNaN(raw[k])) nb.push(raw[k]);
+    midi[i] = median(nb);
+  }
+  let s = -1;
+  for (let i = 0; i <= n; i++) {
+    const v = i < n && !isNaN(midi[i]);
+    if (v && s < 0) s = i;
+    if (!v && s >= 0) { if (i - s < 3) for (let k = s; k < i; k++) midi[k] = NaN; s = -1; }
+  }
+  return { midi, rms, n };
+}
+function medRange(m, s, e) { const v = []; for (let i = Math.max(0, s); i < Math.min(m.length, e); i++) if (!isNaN(m[i])) v.push(m[i]); return v.length >= 3 ? median(v) : NaN; }
+function onsets(m) {
+  const out = []; let last = -1e9;
+  for (let i = 0; i < m.length; i++) {
+    if (isNaN(m[i])) continue;
+    const gap = i < 3 || (isNaN(m[i - 1]) && isNaN(m[i - 2]) && isNaN(m[i - 3]));
+    if (gap) { if (i - last >= 8) { out.push(i); last = i; } continue; }
+    if (i - last >= 12 && i >= 5 && i + 5 <= m.length) {
+      const a = medRange(m, i - 5, i), b = medRange(m, i, i + 5);
+      if (Math.abs(b - a) > 0.75) { out.push(i); last = i; }
+    }
+  }
+  return out;
+}
+const cdiff = (u, r, fold) => { let d = (u - r) * 100; if (fold) d = ((d + 600) % 1200 + 1200) % 1200 - 600; return d; };
+
+function analyze(ref, user, tol, fold) {
+  const excl = new Uint8Array(ref.n);
+  for (const o of ref.on) for (let k = o; k < Math.min(ref.n, o + 6); k++) excl[k] = 1;
+  const diffs = [];
+  for (let i = 0; i < ref.n; i++) {
+    const r = ref.midi[i], u = user.midi[i];
+    if (isNaN(r) || isNaN(u) || excl[i]) continue;
+    diffs.push(cdiff(u, r, fold));
+  }
+  const res = { n: diffs.length };
+  if (diffs.length >= 15) {
+    res.pct = diffs.filter(d => Math.abs(d) <= tol).length / diffs.length * 100;
+    res.med = median(diffs);
+    res.medAbs = median(diffs.map(Math.abs));
+  }
+  const uOn = onsets(user.midi), used = new Set(), offs = [];
+  for (const ro of ref.on) {
+    let best = -1, bd = 26;
+    for (const uo of uOn) { const dd = Math.abs(uo - ro); if (dd < bd && !used.has(uo)) { bd = dd; best = uo; } }
+    if (best >= 0) { used.add(best); offs.push((best - ro) * HOPS * 1000); }
+  }
+  res.uOn = uOn; res.nRef = ref.on.length; res.hit = offs.length;
+  if (offs.length >= 2) {
+    res.rMean = offs.reduce((a, b) => a + b, 0) / offs.length;
+    res.rSd = Math.sqrt(offs.reduce((a, b) => a + (b - res.rMean) ** 2, 0) / offs.length);
+  }
+  return res;
+}
+
+/* ---------- 状態 ---------- */
+let ctx = null, song = null, mono = null, A = 0, B = 4, ref = null, view = null;
+let micStream = null, micSrc = null, analyser = null, recNode = null, micOn = false, tunerOn = false;
+const rec = { on: false, chunks: [] };
+let sched = [], take = null, takes = [], droneNodes = null, selTake = -1, playing = [];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pl_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pl_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+for (const id of ['bpm', 'lat', 'tol', 'metro', 'reps', 'refVol', 'clkVol', 'droneOct']) {
+  const v = store.get(id, null); if (v != null) $(id).value = v;
+  $(id).addEventListener('change', () => store.set(id, $(id).value));
+}
+$('fold').checked = store.get('fold', true);
+$('fold').addEventListener('change', () => { store.set('fold', $('fold').checked); refreshView(); });
+$('tol').addEventListener('change', refreshView);
+$('drone').innerHTML = '<option value="-1">オフ</option>' + NOTE.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+
+function ensureCtx() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+const sr = () => ctx.sampleRate;
+const lat = () => (parseFloat($('lat').value) || 0) / 1000;
+const bpm = () => Math.min(240, Math.max(40, parseFloat($('bpm').value) || 90));
+const setState = t => { $('state').textContent = t; };
+
+/* ---------- マイク ---------- */
+function micFail(msg) {
+  const w = $('micWarn'); w.hidden = false;
+  w.innerHTML = 'マイクが使えません（' + msg.replace(/[&<>"']/g, '') + '）。Claudeアプリ内のプレビューではマイクがブロックされます。このHTMLファイルを保存して、<b>PCのChrome / Edge</b>などのブラウザで直接開いてください。';
+}
+async function ensureMic() {
+  if (micOn) return true;
+  ensureCtx();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { micFail('この環境ではマイクAPIがない'); return false; }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { micFail(e.name || 'アクセスが拒否された'); return false; }
+  micSrc = ctx.createMediaStreamSource(micStream);
+  analyser = ctx.createAnalyser(); analyser.fftSize = 4096; micSrc.connect(analyser);
+  const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
+  try {
+    const code = "class R extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage({f:currentFrame,d:c.slice(0)});return true}}registerProcessor('rec',R)";
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+    recNode = new AudioWorkletNode(ctx, 'rec');
+    recNode.port.onmessage = e => { if (rec.on) rec.chunks.push(e.data); };
+  } catch (e) {
+    const bs = 2048; recNode = ctx.createScriptProcessor(bs, 1, 1);
+    recNode.onaudioprocess = e => { if (rec.on) rec.chunks.push({ f: Math.round(e.playbackTime * sr()) - bs, d: e.inputBuffer.getChannelData(0).slice(0) }); };
+  }
+  micSrc.connect(recNode); recNode.connect(sink);
+  micOn = true; $('micWarn').hidden = true;
+  return true;
+}
+function assemble(f0, f1) {
+  const out = new Float32Array(Math.max(0, f1 - f0));
+  for (const c of rec.chunks) {
+    const p = c.f - f0;
+    if (p >= out.length || p + c.d.length <= 0) continue;
+    for (let j = 0; j < c.d.length; j++) { const q = p + j; if (q >= 0 && q < out.length) out[q] = c.d[j]; }
+  }
+  return out;
+}
+const liveBuf = new Float32Array(4096);
+function livePitch() {
+  analyser.getFloatTimeDomainData(liveBuf);
+  const y = downsample(liveBuf, sr()), o = y.length - WIN - TMAX;
+  if (o < 0 || frameRms(y, o) < 0.01) return NaN;
+  const f = yin(y, o);
+  return f > 0 ? 69 + 12 * Math.log2(f / 440) : NaN;
+}
+
+/* ---------- 音を鳴らす ---------- */
+function clickAt(t, accent, vol) {
+  if (vol <= 0) return;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = accent ? 1760 : 1175;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.07); sched.push(o);
+}
+function droneStart(t) {
+  const pc = parseInt($('drone').value, 10); if (pc < 0) return null;
+  const midi = 12 * (parseInt($('droneOct').value, 10) + 1) + pc, f = 440 * 2 ** ((midi - 69) / 12);
+  const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.frequency.value = 1400;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.4);
+  const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
+  o1.type = 'triangle'; o1.frequency.value = f; o2.frequency.value = f * 2; g2.gain.value = 0.25;
+  o1.connect(lp); o2.connect(g2).connect(lp); lp.connect(g).connect(ctx.destination);
+  o1.start(t); o2.start(t);
+  return { g, o: [o1, o2] };
+}
+function droneStop(d, t) { if (!d) return; d.g.gain.setTargetAtTime(0.0001, t, 0.08); d.o.forEach(o => o.stop(t + 0.5)); }
+function stopAll() { sched.forEach(n => { try { n.stop(); } catch (e) {} }); sched = []; playing.forEach(n => { try { n.stop(); } catch (e) {} }); playing = []; }
+
+/* ---------- 音源 ---------- */
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  ensureCtx(); $('fileName').textContent = '読み込み中…';
+  try {
+    song = await ctx.decodeAudioData(await f.arrayBuffer());
+  } catch (err) { $('fileName').textContent = 'この音声ファイルは読み込めなかった'; return; }
+  mono = new Float32Array(song.length);
+  for (let c = 0; c < song.numberOfChannels; c++) { const d = song.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / song.numberOfChannels; }
+  $('fileName').textContent = f.name + '（' + song.duration.toFixed(1) + '秒）';
+  A = 0; B = Math.min(song.duration, 4 * 4 * 60 / bpm()); syncAB(); drawWave(); scheduleAnalyze();
+});
+function syncAB() { $('a').value = A.toFixed(2); $('b').value = B.toFixed(2); }
+function setAB(a, b) {
+  const dur = song ? song.duration : 9999;
+  a = Math.max(0, Math.min(a, dur)); b = Math.max(0, Math.min(b, dur));
+  if (b < a) [a, b] = [b, a];
+  if (b - a < 0.5) b = Math.min(dur, a + 0.5);
+  A = a; B = b; syncAB(); drawWave(); scheduleAnalyze();
+}
+$('a').addEventListener('change', () => setAB(parseFloat($('a').value) || 0, B));
+$('b').addEventListener('change', () => setAB(A, parseFloat($('b').value) || 0));
+$('snap').addEventListener('click', () => { const bar = 240 / bpm(); setAB(A, A + Math.max(1, Math.round((B - A) / bar)) * bar); });
+let taps = [];
+$('tap').addEventListener('click', () => {
+  const t = performance.now() / 1000;
+  if (taps.length && t - taps[taps.length - 1] > 2) taps = [];
+  taps.push(t); if (taps.length > 8) taps.shift();
+  if (taps.length >= 3) { const iv = (taps[taps.length - 1] - taps[0]) / (taps.length - 1); $('bpm').value = (60 / iv).toFixed(1); store.set('bpm', $('bpm').value); }
+});
+$('preview').addEventListener('click', () => {
+  if (!song) return; ensureCtx(); stopAll();
+  const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = parseFloat($('refVol').value) || 0.8;
+  s.buffer = song; s.connect(g).connect(ctx.destination); s.start(ctx.currentTime + 0.05, A, B - A); playing.push(s);
+});
+
+function drawWave() {
+  const c = $('wave'), box = c.parentElement, W = box.clientWidth, H = box.clientHeight, dpr = devicePixelRatio || 1;
+  c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const col = cssCol;
+  g.clearRect(0, 0, W, H);
+  if (!mono) { g.fillStyle = col('--mut'); g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText('音源を選ぶと波形が出ます', W / 2, H / 2 + 5); return; }
+  const dur = song.duration, x0 = A / dur * W, x1 = B / dur * W;
+  g.fillStyle = col('--ref'); g.globalAlpha = 0.16; g.fillRect(x0, 0, x1 - x0, H); g.globalAlpha = 1;
+  const per = mono.length / W;
+  g.fillStyle = col('--mut');
+  for (let x = 0; x < W; x++) {
+    let mx = 0; const s = Math.floor(x * per), e = Math.floor((x + 1) * per);
+    for (let i = s; i < e; i += 8) { const v = Math.abs(mono[i]); if (v > mx) mx = v; }
+    const h = Math.max(1, mx * (H - 8));
+    if (x >= x0 && x <= x1) g.fillStyle = col('--ref'); else g.fillStyle = col('--mut');
+    g.fillRect(x, (H - h) / 2, 1, h);
+  }
+  g.fillStyle = col('--you'); g.fillRect(x0 - 1, 0, 2, H); g.fillRect(x1 - 1, 0, 2, H);
+}
+{
+  const box = $('waveBox'); let drag = false, a0 = 0;
+  const tAt = e => { const r = box.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (song ? song.duration : 0); };
+  box.addEventListener('pointerdown', e => { if (!song) return; drag = true; box.setPointerCapture(e.pointerId); a0 = tAt(e); A = a0; B = a0; drawWave(); });
+  box.addEventListener('pointermove', e => { if (!drag) return; const t = tAt(e); A = Math.min(a0, t); B = Math.max(a0, t); syncAB(); drawWave(); });
+  box.addEventListener('pointerup', () => { if (!drag) return; drag = false; setAB(A, B); });
+}
+
+let anaTimer = 0;
+function scheduleAnalyze() { clearTimeout(anaTimer); $('anaStatus').textContent = 'お手本の音程を解析中…'; anaTimer = setTimeout(analyzeRef, 250); }
+function analyzeRef() {
+  if (!mono) return;
+  const s = Math.floor(A * song.sampleRate), e = Math.floor(B * song.sampleRate);
+  const y = downsample(mono.subarray(s, e), song.sampleRate);
+  const n = Math.max(1, Math.floor((B - A) / HOPS));
+  const pt = pitchTrack(y, n);
+  const v = Array.from(pt.midi).filter(x => !isNaN(x));
+  ref = { midi: pt.midi, n, on: onsets(pt.midi), L: B - A };
+  const lo = v.length ? Math.min(...v) : 55, hi = v.length ? Math.max(...v) : 67;
+  ref.lo = Math.floor(lo) - 2; ref.hi = Math.ceil(hi) + 2;
+  if (ref.hi - ref.lo < 12) { const c = (ref.lo + ref.hi) / 2; ref.lo = Math.floor(c - 6); ref.hi = Math.ceil(c + 6); }
+  const voicedPct = v.length / n * 100;
+  $('anaStatus').textContent = v.length
+    ? `お手本：${noteName(lo)}〜${noteName(hi)}、歌い出し${ref.on.length}か所を検出（声のある区間 ${voicedPct.toFixed(0)}%）` + (voicedPct < 25 ? '。線が少ないので、声だけの音源のほうが良さそう' : '')
+    : 'お手本の音程が取れなかった。声だけの音源を試してみて';
+  view = { user: null, live: [], uOn: [] }; draw();
+}
+
+/* ---------- グラフ ---------- */
+function draw() {
+  const c = $('graph'), box = c.parentElement, W = box.clientWidth, H = box.clientHeight, dpr = devicePixelRatio || 1;
+  c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const col = cssCol;
+  g.clearRect(0, 0, W, H);
+  if (!ref) { g.fillStyle = col('--mut'); g.font = '15px sans-serif'; g.textAlign = 'center'; g.fillText('音源を読み込んでフレーズを選ぶと、お手本の音程がここに出ます', W / 2, H / 2, W - 24); return; }
+  const tol = parseFloat($('tol').value), fold = $('fold').checked;
+  const padL = 42, padR = 10, padT = 10, padB = 30, lo = ref.lo, hi = ref.hi, L = ref.L;
+  const X = t => padL + t / L * (W - padL - padR), Y = m => padT + (hi - m) / (hi - lo) * (H - padT - padB);
+  const pxs = (H - padT - padB) / (hi - lo);
+  g.font = '11px sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let m = Math.ceil(lo); m <= Math.floor(hi); m++) {
+    const isC = ((m % 12) + 12) % 12 === 0;
+    g.strokeStyle = isC ? col('--line') : col('--grid'); g.lineWidth = isC ? 1.5 : 1;
+    g.beginPath(); g.moveTo(padL, Y(m)); g.lineTo(W - padR, Y(m)); g.stroke();
+    if (pxs >= 13 || isC || (pxs >= 7 && [0, 4, 7].includes(((m % 12) + 12) % 12))) { g.fillStyle = col('--mut'); g.fillText(noteName(m), padL - 6, Y(m)); }
+  }
+  const spb = 60 / bpm();
+  for (let t = 0, k = 0; t < L - 0.001; t += spb, k++) { g.strokeStyle = k % 4 === 0 ? col('--line') : col('--grid'); g.lineWidth = k % 4 === 0 ? 1.5 : 0.6; g.beginPath(); g.moveTo(X(t), padT); g.lineTo(X(t), H - padB); g.stroke(); }
+  const tI = i => i * HOPS + T_OFF;
+  g.strokeStyle = col('--ref'); g.globalAlpha = 0.55; g.lineWidth = Math.max(4, Math.min(9, pxs * 0.5)); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); let pen = false;
+  for (let i = 0; i < ref.n; i++) { const m = ref.midi[i]; if (isNaN(m)) { pen = false; continue; } if (!pen) { g.moveTo(X(tI(i)), Y(m)); pen = true; } else g.lineTo(X(tI(i)), Y(m)); }
+  g.stroke(); g.globalAlpha = 1;
+  const mid = (lo + hi) / 2;
+  const place = (u, i) => { const r = ref.midi[i]; if (!fold) return u; if (!isNaN(r)) return r + cdiff(u, r, true) / 100; return u + 12 * Math.round((mid - u) / 12); };
+  const colFor = (u, i) => { const r = ref.midi[i]; if (isNaN(r)) return col('--mut'); const d = Math.abs(cdiff(u, r, fold)); return d <= tol ? col('--ok') : d <= tol * 2.5 ? col('--warn') : col('--bad'); };
+  g.lineWidth = 2.5;
+  if (view && view.user) {
+    const um = view.user.midi;
+    for (let i = 1; i < um.length; i++) {
+      if (isNaN(um[i]) || isNaN(um[i - 1])) continue;
+      g.strokeStyle = colFor(um[i], i); g.beginPath(); g.moveTo(X(tI(i - 1)), Y(place(um[i - 1], i - 1))); g.lineTo(X(tI(i)), Y(place(um[i], i))); g.stroke();
+    }
+  }
+  if (view && view.live) {
+    for (const p of view.live) { const i = Math.round((p.t - T_OFF) / HOPS); if (i < 0 || i >= ref.n) continue; g.fillStyle = colFor(p.m, i); g.beginPath(); g.arc(X(p.t), Y(place(p.m, i)), 2.6, 0, 7); g.fill(); }
+  }
+  const yb = H - padB + 6;
+  g.fillStyle = col('--ref'); for (const o of ref.on) g.fillRect(X(tI(o)) - 1.5, yb, 3, 9);
+  if (view && view.uOn) { g.fillStyle = col('--you'); for (const o of view.uOn) g.fillRect(X(tI(o)) - 1.5, yb + 11, 3, 9); }
+  if (view && view.ph != null) { g.strokeStyle = col('--you'); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(view.ph), padT); g.lineTo(X(view.ph), H - padB); g.stroke(); }
+}
+const ro = new ResizeObserver(() => { draw(); drawWave(); }); ro.observe($('figBox')); ro.observe($('waveBox'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { draw(); drawWave(); });
+new MutationObserver(() => { draw(); drawWave(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ---------- 録音テイク ---------- */
+const MODES = ['all', '24', '1', 'off'];
+function beatOn(mode, m) { const b = m % 4, bar = Math.floor(m / 4); return mode === 'all' || (mode === '24' && (b === 1 || b === 3)) || (mode === '1' && b === 0) || (mode === '2bar' && b === 0 && bar % 2 === 0); }
+
+$('go').addEventListener('click', async () => {
+  if (!ref) { setState('先に音源を読み込んでね'); return; }
+  if (!(await ensureMic())) return;
+  stopAll(); if (droneNodes) { droneStop(droneNodes, ctx.currentTime); droneNodes = null; $('droneBtn').textContent = 'ドローンだけ鳴らす'; }
+  const spb = 60 / bpm(), L = B - A, reps = parseInt($('reps').value, 10), metro = $('metro').value;
+  const refVol = parseFloat($('refVol').value), clk = parseFloat($('clkVol').value);
+  const T0 = ctx.currentTime + 0.3 + 4 * spb;
+  for (let i = 0; i < 4; i++) clickAt(T0 - (4 - i) * spb, i === 0, Math.max(clk, 0.3));
+  const rg = ctx.createGain(); rg.gain.value = refVol; rg.connect(ctx.destination);
+  for (let k = 0; k < reps; k++) {
+    if (refVol > 0) { const s = ctx.createBufferSource(); s.buffer = song; s.connect(rg); s.start(T0 + k * L, A, L); sched.push(s); }
+    const mode = metro === 'step' ? (reps === 1 ? 'all' : MODES[Math.min(3, Math.floor(k * 4 / reps))]) : metro;
+    for (let m = 0; m * spb < L - 0.01; m++) if (beatOn(mode, m)) clickAt(T0 + k * L + m * spb, m % 4 === 0, clk);
+  }
+  const dr = droneStart(T0 - 4 * spb); if (dr) sched.push(...dr.o);
+  rec.chunks = []; rec.on = true;
+  const f0 = Math.round((T0 - 4 * spb) * sr());
+  take = { T0, L, reps, f0, end: T0 + reps * L + lat() + 0.15, drone: dr, timer: 0, done: false };
+  view = { user: null, live: [], uOn: [], ph: null };
+  $('go').disabled = true; $('stop').disabled = false;
+  take.timer = setTimeout(() => finishTake(reps), (take.end - ctx.currentTime) * 1000);
+  requestAnimationFrame(liveLoop);
+});
+$('stop').addEventListener('click', () => {
+  if (!take || take.done) return;
+  const k = Math.floor((ctx.currentTime - take.T0 - lat()) / take.L);
+  clearTimeout(take.timer); finishTake(Math.max(0, Math.min(take.reps, k)));
+});
+function liveLoop() {
+  if (!take || take.done) return;
+  const t = ctx.currentTime - take.T0;
+  if (t < 0) setState('カウント中… ' + Math.ceil(-t / (60 / bpm())));
+  else {
+    const k = Math.floor(t / take.L);
+    if (k < take.reps) {
+      if (view.k !== k) { view.live = []; view.k = k; }
+      const mode = $('metro').value === 'step' && take.reps > 1 ? ['全部の拍', '2・4拍', '小節の頭', 'クリックなし'][Math.min(3, Math.floor(k * 4 / take.reps))] : '';
+      setState(`${k + 1} / ${take.reps} 回目` + (mode ? '（' + mode + '）' : ''));
+      view.ph = t - k * take.L;
+      const m = livePitch();
+      const tt = view.ph - lat() - 0.04;
+      if (!isNaN(m) && tt >= 0) view.live.push({ t: tt, m });
+      draw();
+    } else setState('解析中…');
+  }
+  requestAnimationFrame(liveLoop);
+}
+function finishTake(done) {
+  if (!take || take.done) return;
+  take.done = true; rec.on = false; stopAll();
+  if (take.drone) droneStop(take.drone, ctx.currentTime);
+  $('go').disabled = false; $('stop').disabled = true;
+  const S = sr(), all = assemble(take.f0, Math.round(take.end * S));
+  const tol = parseFloat($('tol').value), fold = $('fold').checked;
+  const startNo = takes.length;
+  for (let k = 0; k < done; k++) {
+    const s = Math.round((take.T0 + k * take.L + lat()) * S) - take.f0, len = Math.round(take.L * S);
+    const seg = new Float32Array(len); seg.set(all.subarray(Math.max(0, s), Math.min(all.length, s + len)));
+    const user = pitchTrack(downsample(seg, S), ref.n);
+    const res = analyze(ref, user, tol, fold);
+    takes.push({ no: takes.length + 1, rep: k + 1, user, res, audio: seg, A, L: take.L, sr: S });
+  }
+  if (takes.length > 30) takes.splice(0, takes.length - 30);
+  setState(done ? `${done}回分を記録` : '記録なし（1回目の途中で停止）');
+  renderHist();
+  if (takes.length > startNo) showTake(takes.length - 1);
+}
+function refreshView() { if (selTake >= 0 && takes[selTake]) { const t = takes[selTake]; t.res = analyze(ref, t.user, parseFloat($('tol').value), $('fold').checked); renderHist(); showTake(selTake); } else draw(); }
+
+const fmtC = v => isNaN(v) || v == null ? '—' : (v > 0 ? '+' : '') + Math.round(v) + '¢';
+const fmtMs = v => v == null ? '—' : (v > 0 ? '+' : '') + Math.round(v) + 'ms';
+function showTake(i) {
+  selTake = i; const t = takes[i], r = t.res, tol = parseFloat($('tol').value);
+  view = { user: t.user, live: null, uOn: r.uOn, ph: null }; draw();
+  const pc = r.pct == null ? '' : r.pct >= 80 ? 'c-ok' : r.pct >= 55 ? 'c-warn' : 'c-bad';
+  const rc = r.rMean == null ? '' : Math.abs(r.rMean) <= 30 ? 'c-ok' : Math.abs(r.rMean) <= 80 ? 'c-warn' : 'c-bad';
+  const sc = r.rSd == null ? '' : r.rSd <= 25 ? 'c-ok' : r.rSd <= 50 ? 'c-warn' : 'c-bad';
+  const msgs = [];
+  if (r.pct == null) msgs.push('声が拾えた部分が少なくて音程を判定できなかった。マイクとの距離や入力音量を確認してみて。');
+  else {
+    msgs.push(r.med > 8 ? '音程は全体的に少し高め（シャープ気味）。' : r.med < -8 ? '音程は全体的に少し低め（フラット気味）。' : '音程の高い・低いの偏りは小さい。');
+    if (r.medAbs != null) msgs.push(`ズレの中央値は${Math.round(r.medAbs)}¢。`);
+  }
+  if (r.rMean == null) msgs.push('歌い出しの対応が取れず、リズムは判定できなかった。');
+  else {
+    msgs.push(r.rMean > 30 ? '歌い出しが遅れがち。' : r.rMean < -30 ? '歌い出しが早め（走り気味）。' : 'タイミングの平均はほぼぴったり。');
+    msgs.push(r.rSd <= 25 ? 'ばらつきも小さく安定している。' : r.rSd <= 50 ? '少しばらつきがある。' : 'ばらつきが大きめ。足や指で拍を刻みながら歌ってみて。');
+    msgs.push(`（歌い出し ${r.hit}/${r.nRef} か所を比較）`);
+  }
+  $('result').innerHTML = `<div class="figs">
+    <div class="stat"><span>音程OK（±${tol}¢以内）</span><b class="${pc}">${r.pct == null ? '—' : Math.round(r.pct) + '%'}</b></div>
+    <div class="stat"><span>音程の傾向</span><b>${fmtC(r.med)}</b></div>
+    <div class="stat"><span>タイミング平均（＋は遅れ）</span><b class="${rc}">${fmtMs(r.rMean)}</b></div>
+    <div class="stat"><span>タイミングのばらつき</span><b class="${sc}">${r.rSd == null ? '—' : Math.round(r.rSd) + 'ms'}</b></div>
+  </div><p><b>${t.no}テイク目（${t.rep}回目）</b>　${msgs.join('')}</p>`;
+  [...$('hist').tBodies[0].rows].forEach(tr => tr.classList.toggle('sel', +tr.dataset.i === i));
+}
+function renderHist() {
+  $('hist').tBodies[0].innerHTML = takes.map((t, i) => { const r = t.res; return `<tr data-i="${i}"><td>${t.no}（${t.rep}回目）</td><td>${r.pct == null ? '—' : Math.round(r.pct) + '%'}</td><td>${fmtC(r.med)}</td><td>${fmtMs(r.rMean)}</td><td>${r.rSd == null ? '—' : Math.round(r.rSd) + 'ms'}</td><td><button data-p="${i}" data-m="0">自分</button><button data-p="${i}" data-m="1">重ねて</button></td></tr>`; }).reverse().join('');
+}
+$('hist').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) { e.stopPropagation(); playTake(+b.dataset.p, b.dataset.m === '1'); return; }
+  const tr = e.target.closest('tr[data-i]'); if (tr) showTake(+tr.dataset.i);
+});
+function playTake(i, withRef) {
+  const t = takes[i]; if (!t) return; ensureCtx(); stopAll();
+  const buf = ctx.createBuffer(1, t.audio.length, t.sr); buf.copyToChannel(t.audio, 0);
+  const now = ctx.currentTime + 0.05, s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start(now); playing.push(s);
+  if (withRef && song) { const r = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 0.5; r.buffer = song; r.connect(g).connect(ctx.destination); r.start(now, t.A, t.L); playing.push(r); }
+}
+
+/* ---------- ドローン単体・チューナー ---------- */
+$('droneBtn').addEventListener('click', () => {
+  ensureCtx();
+  if (droneNodes) { droneStop(droneNodes, ctx.currentTime); droneNodes = null; $('droneBtn').textContent = 'ドローンだけ鳴らす'; return; }
+  if ($('drone').value === '-1') $('drone').value = '0';
+  droneNodes = droneStart(ctx.currentTime); $('droneBtn').textContent = 'ドローンを止める';
+});
+$('micBtn').addEventListener('click', async () => {
+  if (tunerOn) { tunerOn = false; $('tuner').hidden = true; $('micBtn').textContent = 'チューナーをオン'; return; }
+  if (!(await ensureMic())) return;
+  tunerOn = true; $('tuner').hidden = false; $('micBtn').textContent = 'チューナーをオフ';
+  const loop = () => {
+    if (!tunerOn) return;
+    const m = livePitch();
+    if (isNaN(m)) $('tuner').innerHTML = '<span class="mut">—</span>';
+    else { const c = Math.round((m - Math.round(m)) * 100); const cl = Math.abs(c) <= 10 ? 'c-ok' : Math.abs(c) <= 25 ? 'c-warn' : 'c-bad'; $('tuner').innerHTML = `${noteName(m)}<small class="${cl}">${c > 0 ? '+' : ''}${c}¢</small>`; }
+    setTimeout(() => requestAnimationFrame(loop), 60);
+  };
+  loop();
+});
+
+/* ---------- 遅延の自動測定 ---------- */
+$('cal').addEventListener('click', async () => {
+  if (!(await ensureMic())) return;
+  stopAll();
+  const iv = 0.5, N = 8, T = ctx.currentTime + 0.6, S = sr();
+  for (let i = 0; i < N; i++) clickAt(T + i * iv, i === 0, 0.9);
+  rec.chunks = []; rec.on = true; $('cal').disabled = true; $('calStatus').textContent = '測定中…（静かにして待つか、クリックに合わせて手を叩く）';
+  setTimeout(() => {
+    rec.on = false; $('cal').disabled = false;
+    const f0 = Math.round((T - 0.3) * S), x = assemble(f0, Math.round((T + N * iv + 0.3) * S));
+    const fl = Math.round(S * 0.002), env = new Float32Array(Math.floor(x.length / fl));
+    for (let i = 0; i < env.length; i++) { let s = 0; for (let j = 0; j < fl; j++) { const v = x[i * fl + j]; s += v * v; } env[i] = Math.sqrt(s / fl); }
+    let mx = 0; for (const v of env) if (v > mx) mx = v;
+    const on = []; let last = -1e9;
+    for (let i = 25; i < env.length; i++) {
+      let avg = 0; for (let k = i - 25; k < i - 2; k++) avg += env[k]; avg /= 23;
+      if (env[i] > mx * 0.25 && env[i] > avg * 4 && i - last > 75) { on.push((i * fl + f0) / S); last = i; }
+    }
+    const offs = [];
+    for (let i = 0; i < N; i++) { const c = T + i * iv, o = on.find(t => t >= c - 0.15 && t <= c + 0.45); if (o != null) offs.push(o - c); }
+    if (offs.length < 4 || mx < 0.01) { $('calStatus').textContent = 'うまく拾えなかった。スピーカーの音量を上げるか、手を強めに叩いてもう一度。'; return; }
+    const ms = Math.round(median(offs) * 1000), spread = Math.round((Math.max(...offs) - Math.min(...offs)) * 1000);
+    $('lat').value = Math.max(0, ms); store.set('lat', $('lat').value);
+    $('calStatus').textContent = `${ms}ms に設定（${offs.length}/${N}回検出、ぶれ幅${spread}ms）` + (spread > 60 ? '。ぶれが大きいのでもう一度測ると安心' : '');
+  }, (N * iv + 1.2) * 1000);
+});
+
+/* ---------- 検出テスト ---------- */
+$('testBtn').addEventListener('click', () => {
+  const tones = [82.41, 110, 146.83, 196, 261.63, 329.63, 440, 587.33, 880];
+  const seg = Math.round(SR2 * 0.4), gap = Math.round(SR2 * 0.1), y = new Float32Array((seg + gap) * tones.length + 2000);
+  tones.forEach((f, k) => { const o = k * (seg + gap); for (let i = 0; i < seg; i++) { const t = i / SR2; y[o + i] = 0.3 * (Math.sin(2 * Math.PI * f * t) + 0.5 * Math.sin(4 * Math.PI * f * t) + 0.3 * Math.sin(6 * Math.PI * f * t) + 0.15 * Math.sin(8 * Math.PI * f * t)) + (Math.random() - 0.5) * 0.02; } });
+  const pt = pitchTrack(y);
+  const rows = tones.map((f, k) => {
+    const s = Math.floor((k * (seg + gap)) / HOP) + 6, e = Math.floor((k * (seg + gap) + seg - WIN - TMAX) / HOP);
+    const m = medRange(pt.midi, s, e), truth = 69 + 12 * Math.log2(f / 440), err = (m - truth) * 100;
+    return `<tr><td>${noteName(truth)}</td><td>${f.toFixed(1)}</td><td>${isNaN(m) ? '検出なし' : (440 * 2 ** ((m - 69) / 12)).toFixed(1)}</td><td class="${Math.abs(err) <= 5 ? 'c-ok' : 'c-bad'}">${isNaN(err) ? '—' : fmtC(err)}</td></tr>`;
+  }).join('');
+  $('testOut').innerHTML = `<table><thead><tr><th>正解の音</th><th>正解Hz</th><th>検出Hz</th><th>ズレ</th></tr></thead><tbody>${rows}</tbody></table><p class="mut small">±5¢以内なら検出の仕組みは十分正確。マイク込みの確認は、チューナーをオンにしてピアノやチューナーアプリの基準音と見比べてね。</p>`;
+});
+
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) micFail('この環境ではマイクAPIがない');
+draw(); drawWave();
+}
+</script>
+</body>
+</html>

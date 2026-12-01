@@ -1,0 +1,2449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歌詞の発音マップ</title>
+<style>
+  :root { --bg:#14161b; --panel:#1d2027; --line:#2c313b; --text:#e8e9ec; --sub:#9aa0ab; --sp:#5ab0ff; --sg:#ff9a3c; --ok:#6fd38a; --warn:#e6c35c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size:15px; line-height:1.55; }
+  header { padding:16px 18px 6px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; color:var(--sub); font-size:13px; }
+  main { max-width:980px; margin:0 auto; padding:8px 12px 60px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 0; }
+  h2 { margin:0 0 10px; font-size:16px; display:flex; align-items:center; gap:8px; }
+  h2 .no { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#333a46; font-size:12px; }
+  label { display:block; font-size:12px; color:var(--sub); margin:8px 0 4px; }
+  textarea, input[type=text] { width:100%; background:#11131a; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
+  textarea { min-height:44px; resize:vertical; }
+  button, .btn { background:#2a2f3a; color:var(--text); border:1px solid #3a404d; border-radius:8px; padding:7px 12px; font:inherit; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  button:hover, .btn:hover { background:#343a47; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.rec { border-color:#a33; }
+  button.rec.on { background:#a33; }
+  button.primary { background:#3b5bdb; border-color:#4c6ef5; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .status { color:var(--sub); font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+  .chip { background:#262a33; border-radius:6px; padding:2px 6px; font-size:13px; text-align:center; min-width:34px; }
+  .chip small { display:block; color:var(--sub); font-size:10px; }
+  .chip.dv { outline:1px dashed var(--warn); }
+  .rchip { background:#262a33; border:1px solid #3a404d; border-radius:8px; padding:5px 8px; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .rchip.cur { border-color:#4c6ef5; background:#2b3550; }
+  .rchip.off { opacity:.5; }
+  .rchip input { margin:0; }
+  .rchip .w { color:var(--warn); }
+  .lv { display:inline-block; font-size:11px; border-radius:4px; padding:0 4px; margin-right:4px; white-space:nowrap; }
+  .lv.weak { background:#2a3340; color:#a9c1dc; } .lv.fix { background:#1f4a2e; color:#9be3ae; } .lv.tmp { background:#4a431f; color:#e6d38a; } .lv.var { background:#3a2c2c; color:#e0a0a0; }
+  .drounds { font-size:12px; color:var(--sub); margin-top:4px; white-space:normal; }
+  .modebar { display:flex; gap:6px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  .modebar button.on { background:#3b5bdb; border-color:#4c6ef5; }
+  canvas.take { width:100%; height:230px; display:block; margin-top:10px; border-radius:8px; background:#0d0f13; touch-action:none; cursor:crosshair; }
+  .hint { color:var(--sub); font-size:12px; margin-top:6px; }
+  .cmpwrap { display:grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.25fr); gap:14px; align-items:start; }
+  @media (max-width: 760px) { .cmpwrap { grid-template-columns: 1fr; } }
+  canvas.tongue { width:100%; aspect-ratio: 1 / 0.9; display:block; background:#0d0f13; border-radius:8px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 4px; text-align:left; vertical-align:middle; }
+  th { color:var(--sub); font-weight:normal; font-size:12px; }
+  tr.sel { background:#262c38; }
+  tr { cursor:pointer; }
+  td.k { font-size:17px; font-weight:600; white-space:nowrap; }
+  td.k small { display:block; font-size:10px; color:var(--sub); font-weight:normal; }
+  td input { width:100%; min-width:140px; background:transparent; border:1px solid transparent; color:var(--text); border-radius:6px; padding:4px 6px; font:inherit; }
+  td input:focus { border-color:var(--line); background:#11131a; outline:none; }
+  .sp { color:var(--sp); } .sg { color:var(--sg); }
+  .mini { padding:3px 7px; font-size:12px; }
+  .legend { display:flex; gap:12px; font-size:12px; color:var(--sub); margin-top:6px; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+  video, canvas.vprev { max-width:270px; width:100%; border-radius:8px; display:block; margin-top:10px; background:#000; }
+  .scroll { overflow-x:auto; }
+  .frontbox { display:flex; gap:10px; align-items:center; margin-top:10px; }
+  canvas.front { width:130px; height:100px; flex:none; background:#0d0f13; border-radius:8px; }
+  select { background:#11131a; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 8px; font:inherit; font-size:13px; max-width:100%; }
+  td textarea { width:100%; min-width:150px; min-height:30px; overflow:hidden; background:transparent; border:1px solid transparent; color:var(--text); border-radius:6px; padding:4px 6px; font:inherit; font-size:13px; resize:vertical; }
+  td textarea:focus { border-color:var(--line); background:#11131a; outline:none; }
+  td.how textarea { color:#ffd59a; }
+  .big { font-size:18px; margin-bottom:8px; }
+  code { background:#11131a; padding:1px 4px; border-radius:4px; font-size:12px; }
+  .cmpwrap#cmpWrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  @media (max-width: 760px) { .cmpwrap#cmpWrap { grid-template-columns: 1fr; } }
+  #tongue { max-height: calc(100vh - 190px); }
+  .detail { background:#171a20; border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  .dhead { display:flex; align-items:center; gap:6px; }
+  .dk { font-size:26px; font-weight:700; min-width:42px; text-align:center; }
+  .dk small { font-size:11px; color:var(--sub); font-weight:normal; margin-left:4px; }
+  .dmeta { font-size:12px; color:var(--sub); flex:1; min-width:0; }
+  .dplay { margin-left:auto; white-space:nowrap; }
+  .dgrid { display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:end; }
+  .dgrid label { margin:6px 0 2px; }
+  .dgrid textarea { min-height:0; font-size:13px; padding:5px 8px; resize:none; overflow:hidden; }
+  .howta { color:#ffd59a; }
+  .detail canvas.front { width:120px; height:84px; }
+  .detail select { width:120px; font-size:12px; padding:4px; }
+  .tablebox { margin-top:4px; border:1px solid var(--line); border-radius:8px; overflow-x:auto; }
+  table.compact th, table.compact td { padding:3px 6px; white-space:nowrap; }
+  table.compact th { background:var(--panel); }
+  table.compact td.k { font-size:15px; }
+  table.compact td.nt { width:100%; white-space:normal; color:#cfd3da; line-height:1.45; }
+  table.compact td.nt b { color:#ffd59a; font-weight:normal; }
+  /* スマホ幅：気づき／やり方を各行の 2段目に横幅いっぱいで出す（右にはみ出して切れないように） */
+  @media (max-width: 600px) {
+    #cmpTable tr { display:flex; flex-wrap:wrap; align-items:center; border-bottom:1px solid var(--line); }
+    #cmpTable tr:first-child { display:none; }
+    #cmpTable td { border-bottom:none; }
+    #cmpTable td.nt { flex-basis:100%; width:auto; padding-top:0; }
+  }
+  footer { color:var(--sub); font-size:12px; text-align:center; padding:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>歌詞の発音マップ <span class="status">v0.3.1</span></h1>
+  <p>同じ歌詞を「話す」と「歌う」で録って、舌や口の動き・無声化・長さの変化を比べる</p>
+</header>
+<main>
+  <section>
+    <h2><span class="no">1</span>歌詞</h2>
+    <div class="row"><button id="demoBtn">サンプルで試す（合成音）</button><span class="status">録音しなくても流れを確認できます</span></div>
+    <label>歌詞（表示用・漢字OK）</label>
+    <input type="text" id="lyric" placeholder="例：消えない光が">
+    <label>読み（ひらがな／カタカナ。歌うときの区切りで空白を入れると見やすい）</label>
+    <textarea id="reading" placeholder="例：きえない ひかりが"></textarea>
+    <div class="chips" id="chips"></div>
+    <div class="hint">点線の枠＝ふだん無声化しやすい音（し・す・ひ・く など）</div>
+  </section>
+
+  <section id="roundSec">
+    <h2><span class="no">回</span>何回か録って、毎回同じ変化だけを信じる</h2>
+    <div class="status">同じ歌詞を「話す→歌う」で5回ほど録ると、たまたまの変化と本当の変化を見分けられます。前の回は消えずに残ります。</div>
+    <div class="chips" id="roundChips" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="rNew" class="primary">＋ 次の回を録る（今の回は残す）</button>
+      <button id="rDel">この回を消す</button>
+      <button id="rClear">全部消して録り直す</button>
+      <label class="btn" style="margin:0">回を追加で読み込む（.json）<input type="file" id="rAdd" accept=".json,application/json" multiple hidden></label>
+    </div>
+    <div class="status" id="roundStatus" style="margin-top:8px"></div>
+  </section>
+  <section id="take-speak"></section>
+  <section id="take-sing"></section>
+
+  <section>
+    <h2><span class="no">4</span>比べる</h2>
+    <div class="modebar" id="modeBar"><button class="mini" id="mAll">全部の回のまとめ</button><button class="mini" id="mOne">表示中の回だけ</button><span class="status" id="modeNote"></span></div>
+    <div class="status" id="cmpStatus">「話す」と「歌う」の両方を録ると表示されます</div>
+    <div class="cmpwrap" id="cmpWrap" style="display:none">
+      <div class="cmpleft">
+        <canvas class="tongue" id="tongue"></canvas>
+        <div class="legend"><span><i style="background:var(--sp)"></i>話す</span><span><i style="background:var(--sg)"></i>歌う</span><span>口を横から見た図。点＝舌の一番高い所（音からの推定）</span></div>
+      </div>
+      <div class="cmpright">
+        <div class="detail" id="detail">
+          <div class="dhead">
+            <button class="mini" id="dPrev" title="前の音（↑）">◀</button>
+            <div class="dk" id="dKana"></div>
+            <button class="mini" id="dNext" title="次の音（↓）">▶</button>
+            <div class="dmeta" id="dMeta"></div>
+            <div class="dplay"><button class="mini" id="dPlaySp">▶<span class="sp">話す</span></button> <button class="mini" id="dPlaySg">▶<span class="sg">歌う</span></button></div>
+          </div>
+          <div class="drounds" id="dRounds"></div>
+          <div class="dgrid" style="grid-template-columns:1fr">
+            <div>
+              <label>気づき（解析でわかった変化）</label>
+              <textarea id="dNote" rows="2"></textarea>
+              <label>やり方（体の言葉）</label>
+              <textarea id="dHow" rows="2" class="howta"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- 一覧は横幅いっぱい・高さの上限なし（気づき／やり方の文章を全部見せる） -->
+      <div style="grid-column:1 / -1">
+        <div class="tablebox"><table id="cmpTable" class="compact"></table></div>
+        <div class="row" style="margin-top:8px">
+          <button id="copyScore" class="mini">歌い方メモをコピー</button>
+          <button id="resetNotes" class="mini">メモを自動に戻す</button>
+          <span class="hint" style="margin:0">↑↓キーで音を移動</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">5</span>縦長動画にする</h2>
+    <label>タイトル（空なら歌詞）</label>
+    <input type="text" id="vTitle" placeholder="例：「光」の「り」、歌うと実は…">
+    <div class="row" style="margin-top:10px">
+      <label style="margin:0">取り上げる音の数</label>
+      <select id="vCount"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+      <button class="primary" id="vBtn" disabled>動画を書き出す</button>
+      <span class="status" id="vStatus"></span>
+    </div>
+    <div class="hint">構成：話す→歌うを通しで → 取り上げる音ごとに「気づき・舌の図 → やり方 → やってみよう → ビフォーアフター」。書き出しは実際の長さぶん再生しながら録画します。終わるまでこのタブを前面にしておいてください。</div>
+    <canvas class="vprev" id="vCanvas" width="1080" height="1920" style="display:none"></canvas>
+    <video id="vOut" controls playsinline style="display:none"></video>
+    <div class="row" style="margin-top:8px"><a class="btn" id="vDl" style="display:none">ダウンロード</a></div>
+  </section>
+
+  <section>
+    <h2><span class="no">7</span>お手本とくらべる（見る人用）</h2>
+    <div class="status">お手本のプロジェクトを読み込んだ状態で、自分の「話す」と「まねして歌う」を録ると、舌の動き方がお手本と同じ向きかを判定します。声の高さや口の大きさが違っても比べられるよう、それぞれ自分の話し声からの「変化」で比べます。</div>
+  </section>
+  <section id="take-mySpeak"></section>
+  <section id="take-myTry"></section>
+  <section>
+    <h2>くらべた結果</h2>
+    <div class="status" id="mimicStatus">お手本（2・3）と、自分の録音（話す・まねして歌う）がそろうと表示されます</div>
+    <div class="cmpwrap" id="mimicWrap" style="display:none">
+      <div>
+        <canvas class="tongue" id="mimicCv"></canvas>
+        <div class="legend"><span><i style="background:var(--sg)"></i>お手本の変化</span><span><i style="background:#6fd38a"></i>あなたの変化</span><span>真ん中＝話すときの位置</span></div>
+      </div>
+      <div>
+        <div class="big" id="mimicScore"></div>
+        <div class="scroll"><table id="mimicTable"></table></div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2><span class="no">6</span>保存</h2>
+    <div class="row">
+      <button id="saveBtn">プロジェクトを保存（.json）</button>
+      <label class="btn" style="margin:0">読み込む<input type="file" id="loadFile" accept=".json,application/json" hidden></label>
+    </div>
+    <div class="hint">全部の回の録音（16kHz）・区切り・メモをまとめて保存します。前の版の .json も読み込めます（1回分として。区切りは今の方法で付け直します）。このファイルを渡せば、相手は「7 お手本とくらべる」で使えます。GitHub Pagesなら <code>lyric-map.html?p=ファイルのURL</code> で開くと自動で読み込みます。</div>
+  </section>
+</main>
+<footer>録音はこの端末の中だけで解析されます（どこにも送信しません）</footer>
+
+<script>
+// かな → モーラ（子音＋母音）分解
+const KANA = (() => {
+  const base = {
+    'あ':'a','い':'i','う':'u','え':'e','お':'o',
+    'か':'ka','き':'ki','く':'ku','け':'ke','こ':'ko',
+    'が':'ga','ぎ':'gi','ぐ':'gu','げ':'ge','ご':'go',
+    'さ':'sa','し':'shi','す':'su','せ':'se','そ':'so',
+    'ざ':'za','じ':'ji','ず':'zu','ぜ':'ze','ぞ':'zo',
+    'た':'ta','ち':'chi','つ':'tsu','て':'te','と':'to',
+    'だ':'da','ぢ':'ji','づ':'zu','で':'de','ど':'do',
+    'な':'na','に':'ni','ぬ':'nu','ね':'ne','の':'no',
+    'は':'ha','ひ':'hi','ふ':'fu','へ':'he','ほ':'ho',
+    'ば':'ba','び':'bi','ぶ':'bu','べ':'be','ぼ':'bo',
+    'ぱ':'pa','ぴ':'pi','ぷ':'pu','ぺ':'pe','ぽ':'po',
+    'ま':'ma','み':'mi','む':'mu','め':'me','も':'mo',
+    'や':'ya','ゆ':'yu','よ':'yo',
+    'ら':'ra','り':'ri','る':'ru','れ':'re','ろ':'ro',
+    'わ':'wa','を':'o','ゔ':'vu',
+    'ん':'N','っ':'Q','ー':'-'
+  };
+  const smallY = { 'ゃ':'a','ゅ':'u','ょ':'o' };
+  const smallV = { 'ぁ':'a','ぃ':'i','ぅ':'u','ぇ':'e','ぉ':'o' };
+  const VOICELESS = new Set(['k','s','sh','t','ch','ts','h','f','p','ky','hy','py']);
+  const VOICED = new Set(['g','z','j','d','b','v','gy','by']);
+  const NASAL = new Set(['m','n','ny','my']);
+  const LIQUID = new Set(['r','ry']);
+  const GLIDE = new Set(['y','w']);
+
+  function toHira(s) {
+    let o = '';
+    for (const ch of s) {
+      const c = ch.charCodeAt(0);
+      o += (c >= 0x30A1 && c <= 0x30F6) ? String.fromCharCode(c - 0x60) : ch;
+    }
+    return o;
+  }
+  function split(roma) {
+    if (roma === 'N' || roma === 'Q' || roma === '-') return { cons: '', vowel: roma };
+    const v = roma.slice(-1);
+    return { cons: roma.slice(0, -1), vowel: v };
+  }
+  function cls(cons, vowel) {
+    if (vowel === 'N') return 'N';
+    if (vowel === 'Q') return 'Q';
+    if (vowel === '-') return 'long';
+    if (!cons) return 'vowel';
+    if (VOICELESS.has(cons)) return 'voiceless';
+    if (VOICED.has(cons)) return 'voiced';
+    if (NASAL.has(cons)) return 'nasal';
+    if (LIQUID.has(cons)) return 'liquid';
+    if (GLIDE.has(cons)) return 'glide';
+    return 'voiced';
+  }
+
+  // 読み（ひらがな/カタカナ）→ モーラ配列。空白・改行・記号は区切りとして word 番号を進める
+  function toMora(text) {
+    const s = toHira(text);
+    const out = [];
+    let word = 0, prevSep = false;
+    for (const ch of s) {
+      if (smallY[ch] !== undefined || smallV[ch] !== undefined) {
+        const last = out[out.length - 1];
+        if (!last || last.vowel === 'N' || last.vowel === 'Q' || last.vowel === '-') continue;
+        let cons;
+        if (smallY[ch] !== undefined) {
+          const c0 = last.cons;
+          if (c0 === 'sh' || c0 === 'ch' || c0 === 'j') cons = c0;
+          else cons = c0 + 'y';
+          last.vowel = smallY[ch];
+        } else {
+          cons = last.cons;
+          if (last.kana === 'ふ') cons = 'f';
+          if (last.kana === 'う') cons = 'w';
+          if (last.kana === 'て') cons = 't';
+          if (last.kana === 'で') cons = 'd';
+          last.vowel = smallV[ch];
+        }
+        last.cons = cons;
+        last.kana += ch;
+        last.roma = cons + last.vowel;
+        last.cls = cls(cons, last.vowel);
+        continue;
+      }
+      const r = base[ch];
+      if (r === undefined) { if (out.length) prevSep = true; continue; }
+      if (prevSep) { word++; prevSep = false; }
+      const { cons, vowel } = split(r);
+      const m = { kana: ch, roma: r, cons, vowel, cls: cls(cons, vowel), word };
+      out.push(m);
+    }
+    // 長音・っ・ん の母音を決める／無声化の候補
+    for (let i = 0; i < out.length; i++) {
+      const m = out[i];
+      if (m.vowel === '-') {
+        let j = i - 1; while (j >= 0 && (out[j].vowel === '-' )) j--;
+        m.vowel = j >= 0 && 'aiueo'.includes(out[j].vowel) ? out[j].vowel : 'a';
+        m.cls = 'long'; m.roma = '(' + m.vowel + ')';
+      }
+    }
+    // 「おう」「よう」は ō、「えい」は ē と読まれやすい → もう一つの母音候補
+    for (let i = 1; i < out.length; i++) {
+      const m = out[i], p = out[i - 1];
+      if (m.cls === 'vowel' && m.word === p.word) {
+        if (m.vowel === 'u' && p.vowel === 'o') m.alt = 'o';
+        if (m.vowel === 'i' && p.vowel === 'e') m.alt = 'e';
+      }
+    }
+    for (let i = 0; i < out.length; i++) {
+      const m = out[i], n = out[i + 1];
+      const nextVoiceless = !n || n.word !== m.word ? true : (n.cls === 'voiceless' || n.cls === 'Q');
+      m.devoiceCand = m.cls === 'voiceless' && (m.vowel === 'i' || m.vowel === 'u') && nextVoiceless;
+    }
+    return out;
+  }
+  return { toMora, toHira };
+})();
+
+
+</script>
+<script>
+// 音声解析：YIN（音程）・LPC（フォルマント）・スペクトル・無声判定・モーラ分割
+const AN = (() => {
+  const SR = 16000, HOP = 160, YIN_W = 512, LPC_N = 400, FFT_N = 512, LPC_P = 10;
+  const SPEC_MAX_HZ = 5000;
+
+  function median(a) {
+    const b = a.filter(v => isFinite(v)).sort((x, y) => x - y);
+    if (!b.length) return NaN;
+    const m = b.length >> 1;
+    return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
+  }
+
+  // --- YIN ---
+  function yin(x, off, sr, fmin, fmax) {
+    const W = YIN_W, tauMin = Math.floor(sr / fmax), tauMax = Math.min(Math.ceil(sr / fmin), W);
+    const d = new Float32Array(tauMax + 2);
+    for (let tau = 1; tau <= tauMax + 1; tau++) {
+      let s = 0;
+      for (let j = 0; j < W; j++) {
+        const a = (x[off + j] || 0) - (x[off + j + tau] || 0);
+        s += a * a;
+      }
+      d[tau] = s;
+    }
+    // 累積平均正規化
+    const dn = new Float32Array(tauMax + 2); dn[0] = 1;
+    let run = 0;
+    for (let tau = 1; tau <= tauMax + 1; tau++) { run += d[tau]; dn[tau] = run > 0 ? d[tau] * tau / run : 1; }
+    let tau = -1, best = 1;
+    for (let t = tauMin; t <= tauMax; t++) {
+      if (dn[t] < 0.15) { while (t + 1 <= tauMax && dn[t + 1] < dn[t]) t++; tau = t; best = dn[t]; break; }
+      if (dn[t] < best) { best = dn[t]; }
+    }
+    if (tau < 0) {
+      // 閾値以下がない → 最小値（周期性が弱い）
+      let mi = tauMin; for (let t = tauMin; t <= tauMax; t++) if (dn[t] < dn[mi]) mi = t;
+      tau = mi; best = dn[mi];
+    }
+    let t0 = tau;
+    if (tau > 1 && tau < tauMax + 1) {
+      const a = dn[tau - 1], b = dn[tau], c = dn[tau + 1];
+      const den = a - 2 * b + c;
+      if (den !== 0) t0 = tau + 0.5 * (a - c) / den;
+    }
+    return { f0: sr / t0, ap: best };
+  }
+
+  // --- FFT（実数入力、radix-2） ---
+  function fftMag(re) {
+    const n = re.length, im = new Float32Array(n);
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let k = 0; k < len / 2; k++) {
+          const ur = re[i + k], ui = im[i + k];
+          const vr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci;
+          const vi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+          re[i + k] = ur + vr; im[i + k] = ui + vi;
+          re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi;
+          const ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr;
+        }
+      }
+    }
+    const mag = new Float32Array(n / 2);
+    for (let i = 0; i < n / 2; i++) mag[i] = Math.hypot(re[i], im[i]);
+    return mag;
+  }
+
+  // --- LPC → フォルマント ---
+  function lpc(frame, p) {
+    const n = frame.length, r = new Float64Array(p + 1);
+    for (let k = 0; k <= p; k++) { let s = 0; for (let i = k; i < n; i++) s += frame[i] * frame[i - k]; r[k] = s; }
+    if (r[0] <= 0) return null;
+    r[0] *= 1.0001; // 白色化（数値安定）
+    const a = new Float64Array(p + 1); a[0] = 1;
+    let e = r[0];
+    for (let i = 1; i <= p; i++) {
+      let acc = r[i];
+      for (let j = 1; j < i; j++) acc += a[j] * r[i - j];
+      const k = -acc / e;
+      const tmp = a.slice();
+      for (let j = 1; j < i; j++) a[j] = tmp[j] + k * tmp[i - j];
+      a[i] = k;
+      e *= (1 - k * k);
+      if (e <= 0) return null;
+    }
+    return a;
+  }
+
+  // Durand–Kerner 法で多項式 z^p + a1 z^(p-1) + ... + ap の根
+  function roots(a) {
+    const p = a.length - 1;
+    const zr = new Float64Array(p), zi = new Float64Array(p);
+    for (let k = 0; k < p; k++) { const ang = 2 * Math.PI * k / p + 0.4; zr[k] = 0.9 * Math.cos(ang); zi[k] = 0.9 * Math.sin(ang); }
+    for (let it = 0; it < 300; it++) {
+      let maxd = 0;
+      for (let k = 0; k < p; k++) {
+        // 多項式の値（ホーナー法）
+        let pr = 1, pi = 0;
+        for (let j = 1; j <= p; j++) { const nr = pr * zr[k] - pi * zi[k] + a[j]; pi = pr * zi[k] + pi * zr[k]; pr = nr; }
+        let dr = 1, di = 0;
+        for (let j = 0; j < p; j++) {
+          if (j === k) continue;
+          const xr = zr[k] - zr[j], xi = zi[k] - zi[j];
+          const nr = dr * xr - di * xi; di = dr * xi + di * xr; dr = nr;
+        }
+        const den = dr * dr + di * di || 1e-30;
+        const qr = (pr * dr + pi * di) / den, qi = (pi * dr - pr * di) / den;
+        zr[k] -= qr; zi[k] -= qi;
+        maxd = Math.max(maxd, Math.abs(qr) + Math.abs(qi));
+      }
+      if (maxd < 1e-10) break;
+    }
+    return { zr, zi };
+  }
+
+  // Burg法（Praat と同じ考え方）
+  function burg(x, p) {
+    const n = x.length;
+    const f = Float64Array.from(x), b = Float64Array.from(x);
+    const a = new Float64Array(p + 1); a[0] = 1;
+    let den = 0; for (let i = 0; i < n; i++) den += 2 * x[i] * x[i];
+    if (den <= 0) return null;
+    for (let m = 1; m <= p; m++) {
+      let num = 0, dd = 0;
+      for (let i = m; i < n; i++) { num += f[i] * b[i - 1]; dd += f[i] * f[i] + b[i - 1] * b[i - 1]; }
+      if (dd <= 0) return null;
+      const k = -2 * num / dd;
+      const tmp = a.slice();
+      for (let j = 1; j < m; j++) a[j] = tmp[j] + k * tmp[m - j];
+      a[m] = k;
+      for (let i = n - 1; i >= m; i--) { const fi = f[i]; f[i] = fi + k * b[i - 1]; b[i] = b[i - 1] + k * fi; }
+    }
+    return a;
+  }
+
+  function poles(frame, sr, p) {
+    const a = burg(frame, p);
+    if (!a) return [];
+    const { zr, zi } = roots(a);
+    const cand = [];
+    for (let k = 0; k < zr.length; k++) {
+      if (zi[k] <= 0) continue;
+      const f = Math.atan2(zi[k], zr[k]) * sr / (2 * Math.PI);
+      const bw = -Math.log(Math.hypot(zr[k], zi[k])) * sr / Math.PI;
+      if (f > 50 && f < sr / 2 - 50 && bw < 800) cand.push(f);
+    }
+    return cand.sort((x, y) => x - y);
+  }
+  function formants(frame, sr) {
+    let cand = poles(frame, sr, LPC_P);
+    // 「お」「う」のように F1 と F2 が近い母音では、次数10だと F1 の山が太く出て捨てられ、
+    // F2 が F1 に、F3 が F2 に繰り上がる（例：「も」が F1 900・F2 2400 になる）。
+    // そのときだけ次数12で測り直す。ふだんは次数10のまま（Praat と合わせるため）
+    if (cand.length && cand[0] > 600) {
+      const c12 = poles(frame, sr, LPC_P + 2);
+      if (c12.length >= 2 && c12[0] < cand[0] * 0.75 && Math.abs(c12[1] / cand[0] - 1) < 0.2) cand = c12;
+      // m・n のすぐあとの母音は鼻の響きで F1 の山がさらに太くなり、次数12でも捨てられる → 次数14でも同じ条件で探す
+      else if (cand[0] > 600) {
+        const c14 = poles(frame, sr, LPC_P + 4);
+        if (c14.length >= 2 && c14[0] > 250 && c14[0] < cand[0] * 0.75 && Math.abs(c14[1] / cand[0] - 1) < 0.2) cand = c14;
+      }
+    }
+    // 「い」「え」では F2 と F3 が近く、次数10だと F2 の山が太く出て捨てられ、F3 が F2 に繰り上がる（例：「み」の F2 が 3000Hz）。
+    // F1 は同じなのに、次数12だと F2 がはっきり低い所に見つかるときだけ、そちらを使う
+    if (cand.length >= 2 && cand[1] > 2500) {
+      const c12 = poles(frame, sr, LPC_P + 2);
+      if (c12.length >= 3 && Math.abs(c12[0] / cand[0] - 1) < 0.2 && c12[1] > 1700 && c12[1] < cand[1] * 0.88 && Math.abs(c12[2] / cand[1] - 1) < 0.12) cand = c12;
+    }
+    return [cand[0] ?? NaN, cand[1] ?? NaN, cand[2] ?? NaN];
+  }
+
+  // 16kHz → 10.667kHz（2倍アップ→ローパス→1/3）。フォルマントは Praat と同じく上限5.3kHz付近で推定する
+  function resample23(x) {
+    const L = 2, M = 3, taps = 48, fc = 0.5 / M * 0.92; // 32kHz 基準の正規化カットオフ
+    const h = new Float32Array(2 * taps + 1);
+    for (let i = -taps; i <= taps; i++) {
+      const w = 0.42 + 0.5 * Math.cos(Math.PI * i / taps) + 0.08 * Math.cos(2 * Math.PI * i / taps);
+      h[i + taps] = (i === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * i) / (Math.PI * i)) * w * L;
+    }
+    const nOut = Math.floor(x.length * L / M), y = new Float32Array(nOut);
+    for (let n = 0; n < nOut; n++) {
+      const c = n * M; let acc = 0;
+      for (let k = -taps; k <= taps; k++) { const u = c - k; if (u % L !== 0) continue; const xi = u / L; if (xi >= 0 && xi < x.length) acc += h[k + taps] * x[xi]; }
+      y[n] = acc;
+    }
+    return y;
+  }
+
+  // --- スペクトル包絡（メル尺度 150〜4200Hz を ENV_NB 点、平均を引いた dB） ---
+  const ENV_NB = 40, ENV_P = 16;
+  const ENV_HZ = (() => {
+    const mel = (f) => 2595 * Math.log10(1 + f / 700), imel = (m) => 700 * (10 ** (m / 2595) - 1);
+    return Array.from({ length: ENV_NB }, (_, k) => imel(mel(150) + (mel(4200) - mel(150)) * k / (ENV_NB - 1)));
+  })();
+  const ENV_TRIG = ENV_HZ.map(f => Array.from({ length: ENV_P + 1 }, (_, j) => [Math.cos(2 * Math.PI * f / SR * j), Math.sin(2 * Math.PI * f / SR * j)]));
+  function envelope(fr) {
+    const a = lpc(fr, ENV_P);
+    const o = new Float32Array(ENV_NB);
+    if (!a) return o;
+    let m = 0;
+    for (let b = 0; b < ENV_NB; b++) {
+      let re = 0, im = 0;
+      for (let j = 0; j <= ENV_P; j++) { re += a[j] * ENV_TRIG[b][j][0]; im -= a[j] * ENV_TRIG[b][j][1]; }
+      o[b] = -10 * Math.log10(re * re + im * im + 1e-12); m += o[b];
+    }
+    m /= ENV_NB; for (let b = 0; b < ENV_NB; b++) o[b] -= m;
+    return o;
+  }
+  // フォルマントの値から作った「型」の包絡（最初の目安。後で本人の声の平均に置き換える）
+  const F3_REF = { a: 2500, i: 3000, u: 2400, e: 2600, o: 2500 };
+  function envTemplate(F1, F2, F3) {
+    const fs = [F1, F2, F3, 3500, 4200], bw = [80, 100, 150, 250, 300];
+    const o = new Float32Array(ENV_NB); let m = 0;
+    for (let b = 0; b < ENV_NB; b++) {
+      const f = ENV_HZ[b]; let s = 20 * Math.log10(f / 1000);
+      for (let k = 0; k < 5; k++) { const x = f * f - fs[k] * fs[k], y = f * bw[k]; s += 10 * Math.log10(fs[k] ** 4) - 10 * Math.log10(x * x + y * y); }
+      o[b] = s; m += s;
+    }
+    m /= ENV_NB; for (let b = 0; b < ENV_NB; b++) o[b] -= m;
+    return o;
+  }
+  const envDist = (a, b) => { let s = 0; for (let k = 0; k < ENV_NB; k++) { const d = a[k] - b[k]; s += d * d; } return Math.sqrt(s / ENV_NB); };
+
+  // --- 解析本体 ---
+  // x: Float32Array（16kHz モノラル）
+  function analyze(x, sr = SR) {
+    const nFrames = Math.max(0, Math.floor((x.length - LPC_N) / HOP));
+    const binHz = sr / FFT_N, nBins = Math.floor(SPEC_MAX_HZ / binHz);
+    const t = new Float32Array(nFrames), db = new Float32Array(nFrames), f0 = new Float32Array(nFrames),
+      ap = new Float32Array(nFrames), F1 = new Float32Array(nFrames), F2 = new Float32Array(nFrames),
+      F3 = new Float32Array(nFrames), cen = new Float32Array(nFrames), zcr = new Float32Array(nFrames);
+    const spec = new Array(nFrames), env = new Array(nFrames), low = new Float32Array(nFrames), envFr = new Float64Array(LPC_N);
+    const ham = new Float32Array(LPC_N), han = new Float32Array(FFT_N);
+    for (let i = 0; i < LPC_N; i++) ham[i] = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (LPC_N - 1));
+    for (let i = 0; i < FFT_N; i++) han[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (FFT_N - 1));
+    const ff = new Float32Array(FFT_N);
+    const xr = resample23(x), srR = sr * 2 / 3, NR = Math.round(0.05 * srR);
+    // Praat と同じくガウス窓（実効25ms）
+    const hamR = new Float32Array(NR); for (let i = 0; i < NR; i++) { const z = (i - (NR - 1) / 2) / ((NR - 1) / 2); hamR[i] = Math.max(0, (Math.exp(-12 * z * z) - Math.exp(-12)) / (1 - Math.exp(-12))); }
+    const fr = new Float32Array(NR);
+    for (let f = 0; f < nFrames; f++) {
+      const off = f * HOP;
+      t[f] = (off + LPC_N / 2) / sr;
+      let e = 0, z = 0;
+      for (let i = 0; i < LPC_N; i++) { const v = x[off + i]; e += v * v; if (i && (v >= 0) !== (x[off + i - 1] >= 0)) z++; }
+      db[f] = 10 * Math.log10(e / LPC_N + 1e-12);
+      zcr[f] = z / LPC_N;
+      const y = yin(x, off + LPC_N / 2 - YIN_W / 2, sr, 65, 1100);
+      f0[f] = y.f0; ap[f] = y.ap;
+      // フォルマント（プリエンファシス＋ハミング）
+      const offR = Math.round(t[f] * srR - NR / 2);
+      for (let i = 0; i < NR; i++) fr[i] = ((xr[offR + i] || 0) - 0.97 * (xr[offR + i - 1] || 0)) * hamR[i];
+      const fm = formants(fr, srR);
+      F1[f] = fm[0]; F2[f] = fm[1]; F3[f] = fm[2];
+      // スペクトル
+      const c = off + LPC_N / 2 - FFT_N / 2;
+      for (let i = 0; i < FFT_N; i++) ff[i] = (x[c + i] || 0) * han[i];
+      const mag = fftMag(ff);
+      const s = new Float32Array(nBins);
+      let num = 0, den = 0;
+      for (let b = 0; b < mag.length; b++) {
+        if (b < nBins) s[b] = 20 * Math.log10(mag[b] + 1e-9);
+        const hz = b * binHz;
+        if (hz > 1000) { num += hz * mag[b] * mag[b]; den += mag[b] * mag[b]; }
+      }
+      spec[f] = s; cen[f] = den > 0 ? num / den : 0;
+      // スペクトル包絡（区切り用）。F1/F2 の値を拾い間違えても、包絡の形は崩れにくい
+      for (let i = 0; i < LPC_N; i++) envFr[i] = ((x[off + i] || 0) - 0.97 * (x[off + i - 1] || 0)) * ham[i];
+      env[f] = envelope(envFr);
+      let lo = 0, all = 0;
+      for (let b = 1; b < mag.length; b++) { const hz = b * binHz, p = mag[b] * mag[b]; if (hz < 4000) { all += p; if (hz < 450) lo += p; } }
+      low[f] = all > 0 ? lo / all : 0;
+    }
+    // 有声判定
+    const sorted = Array.from(db).sort((a, b) => a - b);
+    const floor = sorted[Math.floor(sorted.length * 0.1)] ?? -100;
+    const peak = sorted[Math.floor(sorted.length * 0.98)] ?? 0;
+    const voiced = new Uint8Array(nFrames);
+    const loudEnough = (f) => db[f] > Math.max(floor + 10, peak - 40);
+    for (let f = 0; f < nFrames; f++) {
+      // 周期性がはっきり／やや弱いが大きくて低いZCR（息まじりの母音）
+      voiced[f] = loudEnough(f) && ((ap[f] < 0.3 && zcr[f] < 0.25) || (ap[f] < 0.55 && zcr[f] < 0.13 && db[f] > peak - 25)) ? 1 : 0;
+    }
+    // 有声区間の端を少し広げる（ヒステリシス）
+    for (let pass = 0; pass < 2; pass++) for (let f = 1; f < nFrames - 1; f++) {
+      if (voiced[f]) continue;
+      if ((voiced[f - 1] || voiced[f + 1]) && loudEnough(f) && ap[f] < 0.6 && zcr[f] < 0.15) voiced[f] = 2;
+    }
+    for (let f = 0; f < nFrames; f++) if (voiced[f]) voiced[f] = 1;
+    // F0：周期性が弱いフレームの値は前後の有声フレームの値で補う（YINの値が不安定なため）
+    // 有声区間だけフォルマント・F0 を 5点中央値で平滑化
+    const sm = (arr) => {
+      const o = new Float32Array(arr.length).fill(NaN);
+      for (let f = 0; f < arr.length; f++) {
+        if (!voiced[f]) continue;
+        const w = [];
+        for (let k = -2; k <= 2; k++) if (voiced[f + k]) w.push(arr[f + k]);
+        o[f] = median(w);
+      }
+      return o;
+    };
+    return {
+      sr, hop: HOP / sr, n: nFrames, t, db, f0: sm(f0), ap, voiced, F1: sm(F1), F2: sm(F2), F3: sm(F3),
+      cen, zcr, spec, env, low, binHz, floor, peak, duration: x.length / sr
+    };
+  }
+
+  // --- モーラ分割（半自動の初期値） ---
+  function segment(an, nMora) {
+    const n = an.n, db = an.db;
+    const env = new Float32Array(n);
+    for (let f = 0; f < n; f++) { let s = 0, c = 0; for (let k = -2; k <= 2; k++) if (f + k >= 0 && f + k < n) { s += db[f + k]; c++; } env[f] = s / c; }
+    const thr = Math.max(an.floor + 12, an.peak - 35);
+    let s0 = 0, s1 = n - 1;
+    while (s0 < n && env[s0] < thr) s0++;
+    while (s1 > 0 && env[s1] < thr) s1--;
+    if (s0 >= s1) { s0 = 0; s1 = n - 1; }
+    s0 = Math.max(0, s0 - 2); s1 = Math.min(n - 1, s1 + 2);
+    if (nMora <= 1) return [an.t[s0], an.t[s1]];
+    // 候補：エネルギーの谷、無声→有声の切り替わり、F2の急変
+    const cand = new Map();
+    const add = (f, w) => { cand.set(f, Math.max(cand.get(f) || 0, w)); };
+    const R = 15;
+    for (let f = s0 + 3; f < s1 - 3; f++) {
+      if (env[f] <= env[f - 1] && env[f] <= env[f + 1]) {
+        let ml = -1e9, mr = -1e9;
+        for (let k = 1; k <= R; k++) { if (f - k >= s0) ml = Math.max(ml, env[f - k]); if (f + k <= s1) mr = Math.max(mr, env[f + k]); }
+        const depth = Math.min(ml, mr) - env[f];
+        if (depth > 2) add(f, depth);
+      }
+      if (!an.voiced[f - 1] && an.voiced[f] && an.voiced[f + 1] && an.voiced[f + 2]) {
+        // 子音の始まりまでさかのぼる
+        let g = f - 1; while (g > s0 && !an.voiced[g - 1] && env[g - 1] > thr - 6) g--;
+        add(g, 4);
+      }
+      if (an.voiced[f - 3] && an.voiced[f + 3] && isFinite(an.F2[f - 3]) && isFinite(an.F2[f + 3])) {
+        const r = Math.abs(Math.log(an.F2[f + 3] / an.F2[f - 3]));
+        const r1 = Math.abs(Math.log(an.F1[f + 3] / an.F1[f - 3])) || 0;
+        if (r > 0.25 || r1 > 0.35) add(f, 2.5);
+      }
+    }
+    // 無音のすき間：中の候補は消し、すき間の終わり（次の音の立ち上がり）に強い候補を置く
+    for (let f = s0; f <= s1; f++) {
+      if (env[f] >= thr - 3) continue;
+      let g = f; while (g + 1 <= s1 && env[g + 1] < thr - 3) g++;
+      if (g - f + 1 >= 6) {
+        for (const k of [...cand.keys()]) if (k >= f - 2 && k <= g + 2) cand.delete(k);
+        cand.set(Math.min(s1, g + 1), 8);
+      }
+      f = g;
+    }
+    const minGap = 5; // 50ms
+    let cs = [...cand.entries()].filter(([f]) => f - s0 >= minGap && s1 - f >= minGap).sort((a, b) => a[0] - b[0]);
+    // 近すぎる候補は強い方を残す
+    const ded = [];
+    for (const c of cs) {
+      const last = ded[ded.length - 1];
+      if (last && c[0] - last[0] < 3) { if (c[1] > last[1]) ded[ded.length - 1] = c; }
+      else ded.push(c);
+    }
+    cs = ded;
+    const K = nMora - 1;
+    let chosen = [];
+    if (cs.length >= K) {
+      // DP：K個選び、間隔 minGap 以上、重みの合計を最大化
+      const C = cs.length, NEG = -1e18;
+      const dp = Array.from({ length: K + 1 }, () => new Float64Array(C).fill(NEG));
+      const bk = Array.from({ length: K + 1 }, () => new Int32Array(C).fill(-1));
+      for (let i = 0; i < C; i++) dp[1][i] = cs[i][1];
+      for (let k = 2; k <= K; k++) for (let i = 0; i < C; i++) {
+        for (let j = 0; j < i; j++) {
+          if (cs[i][0] - cs[j][0] < minGap || dp[k - 1][j] === NEG) continue;
+          const v = dp[k - 1][j] + cs[i][1];
+          if (v > dp[k][i]) { dp[k][i] = v; bk[k][i] = j; }
+        }
+      }
+      let bi = -1, bv = NEG;
+      for (let i = 0; i < C; i++) if (dp[K][i] > bv) { bv = dp[K][i]; bi = i; }
+      if (bi >= 0) { let k = K, i = bi; while (k >= 1 && i >= 0) { chosen.push(cs[i][0]); i = bk[k][i]; k--; } chosen.reverse(); }
+    } else chosen = cs.map(c => c[0]);
+    // 足りない分は一番長い区間を半分に
+    let bounds = [s0, ...chosen, s1];
+    while (bounds.length < nMora + 1) {
+      let li = 0, lv = -1;
+      for (let i = 0; i < bounds.length - 1; i++) if (bounds[i + 1] - bounds[i] > lv) { lv = bounds[i + 1] - bounds[i]; li = i; }
+      bounds.splice(li + 1, 0, Math.round((bounds[li] + bounds[li + 1]) / 2));
+    }
+    return bounds.map(f => an.t[Math.max(0, Math.min(n - 1, f))]);
+  }
+
+  // --- 強制アライメント（読みに合わせて区切る） ---
+  // 各モーラを「(休み)→子音→母音」の状態に分け、フレームごとの「らしさ」のコストが最小になる並びを Viterbi で求める。
+  // 母音の基準位置は、1回目の区切りから本人の声で作り直して繰り返す（話者適応）。
+  const VOICELESS_C = new Set(['k', 's', 'sh', 't', 'ch', 'ts', 'h', 'f', 'p', 'ky', 'hy', 'py']);
+  const FRIC_C = new Set(['s', 'sh', 'h', 'f', 'ch', 'ts', 'hy']);
+  const SONOR_C = new Set(['m', 'n', 'ny', 'my', 'r', 'ry', 'y', 'w']);
+  const STOP_C = new Set(['k', 't', 'p', 'ch', 'ts', 'ky', 'py']);
+  function align(an, moras, opt = {}) {
+    const n = an.n, N = moras.length;
+    if (!N || n < 10) return segment(an, N);
+    const thrQ = Math.max(an.floor + 10, an.peak - 38);
+    const lf1 = new Float32Array(n), lf2 = new Float32Array(n);
+    for (let f = 0; f < n; f++) { lf1[f] = Math.log(an.F1[f]); lf2[f] = Math.log(an.F2[f]); }
+    const quiet = (f) => an.db[f] < thrQ;
+    // 前後 ±80ms の一番大きい音から、どれだけ下がっているか（鼻音・子音の谷）
+    const dip = new Float32Array(n);
+    for (let f = 0; f < n; f++) { let mx = -1e9; for (let j = Math.max(0, f - 8); j <= Math.min(n - 1, f + 8); j++) mx = Math.max(mx, an.db[j]); dip[f] = mx - an.db[f]; }
+    // 鼻音らしさ（音量によらない）：450Hz未満の割合が 0.8 以上で、前後 ±80ms の一番低い所より 0.15 以上高い
+    const nasalLow = new Uint8Array(n);
+    if (an.low) for (let f = 0; f < n; f++) {
+      if (!an.voiced[f] || an.low[f] < 0.8) continue;
+      let mn = 1; for (let j = Math.max(0, f - 8); j <= Math.min(n - 1, f + 8); j++) if (an.voiced[j]) mn = Math.min(mn, an.low[j]);
+      nasalLow[f] = an.low[f] - mn >= 0.15 ? 1 : 0;
+    }
+    const silCost = (f) => Math.max(0, an.db[f] - thrQ) * 0.35;
+    let refs = opt.refs ? JSON.parse(JSON.stringify(opt.refs)) : JSON.parse(JSON.stringify(REF_VOWELS));
+    // 母音の「型」：最初はフォルマントの目安から作り、区切るたびに本人の声の平均に寄せていく
+    const tmpl = {};
+    for (const v of 'aiueo') tmpl[v] = opt.tmpl && opt.tmpl[v] ? Float32Array.from(opt.tmpl[v]) : envTemplate(refs[v][0], refs[v][1], F3_REF[v]);
+    // 比べる相手はこの歌詞に出てくる母音だけ（出てこない母音が「一番近い」になって全体がぼやけるのを防ぐ）
+    const VS = [...new Set(moras.flatMap(m => [m.vowel, m.alt]).filter(v => v && 'aiueo'.includes(v)))];
+    if (!VS.length) VS.push(...'aiueo');
+    const W_ENV = opt.wEnv ?? 1, W_FMT = opt.wFmt ?? 0.35;
+    const vowelCostTable = (refs) => {
+      const tab = {};
+      for (const v of 'aiueo') tab[v] = new Float32Array(n);
+      for (let f = 0; f < n; f++) {
+        const ok = an.voiced[f] && isFinite(lf1[f]) && isFinite(lf2[f]);
+        const okE = an.voiced[f] && an.env;
+        const hi = isFinite(an.f0[f]) && an.f0[f] > 330 ? 0.35 : 1; // 高い声はフォルマントが不確か
+        const loud = Math.max(0, (an.peak - 22) - an.db[f]) * 0.08;
+        const d = {}, e = {}; let mn = 1e9, me = 1e9;
+        for (const v of 'aiueo') {
+          if (ok) { const a = lf1[f] - Math.log(refs[v][0]), b = lf2[f] - Math.log(refs[v][1]); d[v] = a * a + 1.44 * b * b; }
+          if (okE) e[v] = envDist(an.env[f], tmpl[v]);
+        }
+        for (const v of VS) { if (ok) mn = Math.min(mn, d[v]); if (okE) me = Math.min(me, e[v]); }
+        for (const v of 'aiueo') {
+          if (!ok && !okE) { tab[v][f] = quiet(f) ? 3.5 : 2.6; continue; }
+          let k = 0.1 + loud;
+          if (ok) k += W_FMT * Math.min(3, 10 * hi * Math.max(0, d[v] - mn));
+          if (okE) k += W_ENV * Math.min(2, 0.9 * Math.max(0, e[v] - me));
+          tab[v][f] = k;
+        }
+      }
+      return tab;
+    };
+    const consCost = (c, f) => {
+      const v = an.voiced[f], q = quiet(f);
+      if (VOICELESS_C.has(c)) {
+        let k = v ? 2.2 : 0.15;
+        if (FRIC_C.has(c)) { if (q) k = Math.max(k, 0.8); else if (!v && an.cen[f] < 1800) k += 0.4; }
+        else if (q) k = 0.3; // 破裂音の閉鎖（無音）
+        else if (!v) k = 0.5; // 破裂音の破裂は短い。長い摩擦は前の音（無声化した母音など）に回す
+        return k;
+      }
+      if (['m', 'n', 'ny', 'my'].includes(c)) {
+        // 鼻音＝前後より少し音量が下がり、低い周波数に力が集まる。全体の最大音量ではなく前後と比べる（歌は全体に大きいため）
+        if (!v) return 1.6;
+        let k = 0.35; // 母音にぴったり合うフレームより安くはしない（鼻音が長く伸びるのを防ぐ）
+        // 音量がほとんど下がらない鼻音もある（前後との差 約1dB）。そのときは「低い音の割合が前後より急に高い」を手がかりにする
+        if (nasalLow[f]) { /* 谷の代わり */ }
+        else if (dip[f] < 1) k += 1.5; // 谷がない＝母音の途中。歌では母音が型からずれても、ここを子音にはしない
+        else if (dip[f] < 2) k += 0.4;
+        if (an.low && an.low[f] < 0.75) k += 0.6;
+        else if (!an.low && an.F1[f] > 480) k += 0.6;
+        return k;
+      }
+      if (['r', 'ry'].includes(c)) return v ? 0.6 : 1.2;
+      if (c === 'y') return v ? 0.5 + (isFinite(lf2[f]) && an.F2[f] < 1500 ? 0.8 : 0) : 1.8;
+      if (c === 'w') return v ? 0.5 + (isFinite(lf2[f]) && an.F2[f] > 1600 ? 0.8 : 0) : 1.8;
+      // 有声の破裂・摩擦（が・ざ・だ・ば など）。母音のように大きく安定した所は子音らしくない
+      return v ? 0.7 + (dip[f] < 1 ? 1.8 : dip[f] < 2 ? 0.5 : 0) : 0.6;
+    };
+    const run = (refs) => {
+      const vt = vowelCostTable(refs); if (opt.debug) opt.debug.push(vt);
+      // 状態の列を作る
+      const st = []; // {kind, mora, min, skip, enter}
+      st.push({ kind: 'sil', mora: -1, min: 1, skip: 0 });
+      moras.forEach((m, i) => {
+        if (i > 0) st.push({ kind: 'pause', mora: i, min: 6, skip: 0, enter: 1.2 });
+        if (m.vowel === 'Q') { st.push({ kind: 'q', mora: i, min: 3 }); return; }
+        // 子音には最大の長さを付ける（上限がないと、母音の型が合わない所を子音が丸ごと食べてしまう）
+        if (m.cons) st.push({ kind: 'c', mora: i, c: m.cons, min: 2, skip: VOICELESS_C.has(m.cons) ? 6 : 2.5, max: VOICELESS_C.has(m.cons) ? 25 : SONOR_C.has(m.cons) ? 10 : 12 });
+        if (m.vowel === 'N') st.push({ kind: 'N', mora: i, min: 3 });
+        else st.push({ kind: 'v', mora: i, v: m.vowel, alt: 'aiueo'.includes(m.alt) ? m.alt : null, min: m.cls === 'long' ? 4 : 3, dv: m.devoiceCand });
+      });
+      st.push({ kind: 'sil', mora: N, min: 1, skip: 0 });
+      const cost = (s, f) => {
+        switch (s.kind) {
+          case 'sil': case 'pause': return silCost(f);
+          case 'q': return silCost(f) * 0.6 + (an.voiced[f] ? 0.8 : 0);
+          case 'c': return consCost(s.c, f);
+          case 'N': return (an.voiced[f] ? 0.4 : 2) + (an.F1[f] > 450 ? 0.8 : 0) + (an.db[f] > an.peak - 5 ? 0.5 : 0);
+          case 'v': {
+            let k = vt[s.v][f];
+            if (s.alt) k = Math.min(k, vt[s.alt][f] + 0.15);
+            if (s.dv && !an.voiced[f]) return quiet(f) ? 1.5 : 0.35; // 無声化した母音
+            return k;
+          }
+        }
+        return 1;
+      };
+      // 最小・最大継続長つきの部分状態に展開
+      // exit＝次の状態へ移れる、stay＝同じ部分状態にとどまれる、adv＝次の部分状態へ進む
+      const sub = [];
+      st.forEach((s, si) => {
+        const L = s.max ? Math.max(s.max, s.min) : s.min;
+        for (let k = 0; k < L; k++) sub.push({ si, first: k === 0, exit: k >= s.min - 1, stay: !s.max && k === L - 1, adv: k < L - 1 });
+      });
+      const firstSub = []; sub.forEach((u, j) => { if (u.first) firstSub[u.si] = j; });
+      const S = sub.length, INF = 1e18;
+      if (st.reduce((a, s) => a + s.min, 0) > n) return null;
+      let prev = new Float64Array(S).fill(INF), cur = new Float64Array(S);
+      const bp = new Int32Array(n * S).fill(-1);
+      // 開始：先頭の無音、または最初のモーラから
+      const startStates = [0]; if (st.length > 1) startStates.push(1);
+      for (const si of startStates) { const j = firstSub[si]; prev[j] = cost(st[si], 0); }
+      for (let f = 1; f < n; f++) {
+        cur.fill(INF);
+        const cache = new Float64Array(st.length); for (let si = 0; si < st.length; si++) cache[si] = cost(st[si], f);
+        for (let j = 0; j < S; j++) {
+          const p = prev[j]; if (p >= INF) continue;
+          const u = sub[j];
+          if (u.adv) { const t = j + 1, v = p + cache[sub[t].si]; if (v < cur[t]) { cur[t] = v; bp[f * S + t] = j; } }
+          if (u.stay) { const v = p + cache[u.si]; if (v < cur[j]) { cur[j] = v; bp[f * S + j] = j; } }
+          if (!u.exit) continue;
+          // 次の状態へ（飛ばせる状態は飛ばす）
+          let pen = 0;
+          for (let nx = u.si + 1; nx < st.length; nx++) {
+            const s = st[nx], t = firstSub[nx];
+            const v = p + pen + (s.enter || 0) + cache[nx];
+            if (v < cur[t]) { cur[t] = v; bp[f * S + t] = j; }
+            if (s.kind === 'pause' || s.kind === 'sil') { pen += 0; continue; }
+            if (s.kind === 'c') { pen += s.skip; continue; }
+            break;
+          }
+        }
+        [prev, cur] = [cur, prev];
+      }
+      // 終わり：最後の無音か、最後のモーラの最終部分
+      let best = -1, bv = INF;
+      for (let j = 0; j < S; j++) { const si = sub[j].si; if (!sub[j].exit) continue; if (si >= st.length - 2 && prev[j] < bv) { bv = prev[j]; best = j; } }
+      if (best < 0) return null;
+      const path = new Int32Array(n); path[n - 1] = best;
+      for (let f = n - 1; f > 0; f--) { path[f - 1] = bp[f * S + path[f]]; if (path[f - 1] < 0) return null; }
+      return Array.from(path, j => st[sub[j].si]);
+    };
+    let states = null;
+    for (let it = 0; it < 3; it++) {
+      const r = run(refs);
+      if (!r) break;
+      states = r; if (opt.debugStates) opt.debugStates.push(r);
+      // 話者適応：区切った母音の中心部分から基準位置を作り直す
+      const acc = {};
+      for (let f = 0; f < n; f++) {
+        const s = r[f];
+        if (s.kind === 'v' && an.voiced[f] && isFinite(an.F1[f]) && isFinite(an.F2[f]) && an.db[f] > an.peak - 18) (acc[s.v] = acc[s.v] || []).push(f);
+      }
+      const nr = {}; let ratio = [];
+      for (const v of 'aiueo') if (acc[v] && acc[v].length >= 4) { nr[v] = [median(acc[v].map(f => an.F1[f])), median(acc[v].map(f => an.F2[f]))]; ratio.push(Math.sqrt(nr[v][0] / REF_VOWELS[v][0] * nr[v][1] / REF_VOWELS[v][1])); }
+      const sc = ratio.length ? median(ratio) : 1;
+      for (const v of 'aiueo') refs[v] = nr[v] ? [0.5 * refs[v][0] + 0.5 * nr[v][0], 0.5 * refs[v][1] + 0.5 * nr[v][1]] : [REF_VOWELS[v][0] * sc, REF_VOWELS[v][1] * sc];
+      // 包絡の型も、区切った母音の真ん中あたり（両端のフレームは子音や移り変わりなので除く）の平均に寄せる
+      if (an.env) {
+        const sum = {}, cnt = {};
+        for (let f = 2; f < n - 2; f++) {
+          const s = r[f];
+          if (s.kind !== 'v' || r[f - 1] !== s || r[f + 1] !== s || !an.voiced[f] || an.db[f] < an.peak - 18) continue;
+          const ds = {}; let mnd = 1e9;
+          for (const u of VS) { ds[u] = envDist(an.env[f], tmpl[u]); mnd = Math.min(mnd, ds[u]); }
+          const v = s.alt && ds[s.alt] < ds[s.v] ? s.alt : s.v;
+          // 今の型で見て、ほかの母音のほうがはっきり近いフレームは使わない（間違った区切りで型が崩れていくのを防ぐ）
+          if (ds[v] - mnd > 1.2) continue;
+          if (!sum[v]) { sum[v] = new Float32Array(an.env[f].length); cnt[v] = 0; }
+          for (let k = 0; k < sum[v].length; k++) sum[v][k] += an.env[f][k];
+          cnt[v]++;
+        }
+        // フレームが少ない母音も、数に応じた強さで寄せる（一部の母音だけ本人の声に寄ると、その母音が周りを吸い込むため）
+        for (const v of 'aiueo') if (cnt[v] >= 2) { const w = 0.6 * Math.min(1, cnt[v] / 12); for (let k = 0; k < tmpl[v].length; k++) tmpl[v][k] = (1 - w) * tmpl[v][k] + w * sum[v][k] / cnt[v]; }
+      }
+    }
+    if (!states) return segment(an, N);
+    // 各モーラの始まり＝そのモーラの最初の状態（休みは前のモーラに含める）
+    const bounds = new Array(N + 1).fill(null);
+    for (let f = 0; f < n; f++) {
+      const s = states[f];
+      if (s.kind === 'pause' || s.kind === 'sil') continue;
+      if (bounds[s.mora] == null) bounds[s.mora] = an.t[f] - an.hop / 2;
+    }
+    let lastF = n - 1; while (lastF > 0 && (states[lastF].kind === 'sil')) lastF--;
+    bounds[N] = an.t[lastF] + an.hop / 2;
+    // 同じ母音が続く所（「ものを」の「の・を」、「よう」、長音）は音の手がかりがないので、
+    // 前の母音の始まり〜この音の終わりを、音程の変わり目（歌のとき）か真ん中で分ける
+    const fi = (t) => Math.max(0, Math.min(n - 1, Math.round((t - an.t[0]) / an.hop)));
+    for (let i = 1; i < N; i++) {
+      const m = moras[i], p = moras[i - 1];
+      const same = (m.cls === 'vowel' || m.cls === 'long') && 'aiueo'.includes(p.vowel) && (m.vowel === p.vowel || m.alt === p.vowel);
+      if (!same) continue;
+      let vs = -1;
+      for (let f = fi(bounds[i - 1]); f < fi(bounds[i]); f++) if (states[f].kind === 'v' && states[f].mora === i - 1) { vs = f; break; }
+      if (vs < 0) continue;
+      let ve = fi(bounds[i + 1]) - 1;
+      while (ve > vs && (states[ve].kind === 'pause' || states[ve].kind === 'sil')) ve--;
+      if (ve - vs < 6) continue;
+      let cut = Math.round((vs + ve) / 2);
+      // 音程の変わり目（0.7半音以上）が真ん中付近にあればそこで切る
+      let best = -1, bj = 0;
+      for (let f = vs + Math.round((ve - vs) * 0.2); f <= vs + Math.round((ve - vs) * 0.8); f++) {
+        const a = an.f0[f - 2], b = an.f0[f + 2];
+        if (!isFinite(a) || !isFinite(b)) continue;
+        const j = Math.abs(12 * Math.log2(b / a));
+        if (j > 0.7 && j > bj) { bj = j; best = f; }
+      }
+      if (best >= 0) cut = best;
+      const t = an.t[cut];
+      if (t > bounds[i - 1] + 0.02 && t < bounds[i + 1] - 0.02) bounds[i] = t;
+    }
+    for (let i = 0; i < N; i++) if (bounds[i] == null) bounds[i] = i ? bounds[i - 1] + 0.02 : an.t[0];
+    // 無声の破裂音・破擦音（と・て・か・ぱ・ち・つ など）の前の無音は、息を止めている子音の一部。
+    // 話す・歌うで「前の音」「自分」と扱いが分かれないよう、常に次の音（子音）に含める
+    for (let i = 1; i < N; i++) {
+      if (!STOP_C.has(moras[i].cons)) continue;
+      // 歌では無音が 10〜30ms と短いので、決まった閾値ではなく「前の音の大きさ」と「一番静かな所」の真ん中まで下がった点を始まりにする
+      const c = fi(bounds[i]), lo = Math.max(fi(bounds[i - 1]) + 3, c - 25), hi = Math.min(n - 1, c + 1);
+      let m = lo; for (let f = lo; f <= hi; f++) if (an.db[f] < an.db[m]) m = f;
+      let pk = -1e9; for (let f = lo; f <= m; f++) pk = Math.max(pk, an.db[f]);
+      if (an.db[m] > pk - 12) continue; // はっきりした無音がない
+      const half = (pk + an.db[m]) / 2;
+      let g = m; while (g > lo && an.db[g - 1] < half) g--;
+      if (g < c) bounds[i] = an.t[g] - an.hop / 2;
+    }
+    for (let i = 1; i <= N; i++) if (bounds[i] <= bounds[i - 1]) bounds[i] = bounds[i - 1] + 0.01;
+    bounds.refs = refs; bounds.states = states; bounds.tmpl = tmpl;
+    return bounds;
+  }
+
+  // --- モーラごとの測定 ---
+  // vOn：区切り処理でわかった母音の始まり（子音の部分を母音の測定に混ぜないため。なければ音量と有声で決める）
+  function measure(an, t0, t1, mora, vOn) {
+    const fi = (t) => Math.max(0, Math.min(an.n - 1, Math.round((t - an.t[0]) / an.hop)));
+    const a = fi(t0), b = Math.max(fi(t1), a + 1);
+    let segMax = -1e9;
+    for (let f = a; f < b; f++) segMax = Math.max(segMax, an.db[f]);
+    const nuc = [];
+    let act = 0, vact = 0;
+    // 声か息か（無声化）は母音の部分だけで数える。子音や、と・て の前の無音（小さな雑音）を数えると「息だけ」と間違える
+    const fv = vOn != null ? fi(vOn) : a;
+    for (let f = a; f < b; f++) {
+      if (f >= fv && an.db[f] > segMax - 25) { act++; if (an.voiced[f]) vact++; }
+      if (an.voiced[f] && an.db[f] > segMax - 12 && !(vOn != null && an.t[f] < vOn)) nuc.push(f);
+    }
+    const voicedRatio = act ? vact / act : 0;
+    const vStart = nuc.length ? an.t[nuc[0]] : t1;
+    const consDur = mora && mora.cons ? Math.max(0, vStart - t0) : 0;
+    const mid = nuc.slice(Math.floor(nuc.length * 0.25), Math.max(Math.ceil(nuc.length * 0.75), Math.floor(nuc.length * 0.25) + 1));
+    const pick = (arr) => median(mid.map(f => arr[f]));
+    // 信頼性：母音の真ん中あたりで値がどれだけばらつくか（四分位の幅÷中央値）。
+    // 「い」で F2 と F3 が混ざる、F1 と F2 が混ざる、などの測り間違いはここで大きくなる
+    const spread = (arr) => {
+      // 短い母音（真ん中が3フレーム未満）は母音全体で見る
+      const v = (mid.length >= 3 ? mid : nuc).map(f => arr[f]).filter(isFinite).sort((x, y) => x - y);
+      if (v.length < 3) return Infinity;
+      const q = (p) => v[Math.min(v.length - 1, Math.max(0, Math.round(p * (v.length - 1))))];
+      return (q(0.75) - q(0.25)) / q(0.5);
+    };
+    const fric = [];
+    for (let f = a; f < b; f++) if (an.t[f] < vStart && !an.voiced[f] && an.db[f] > segMax - 30) fric.push(an.cen[f]);
+    // 後ろの無音は長さに含めない
+    let last = a;
+    for (let f = a; f < b; f++) if (an.db[f] > segMax - 25) last = f;
+    const dur = Math.max(an.hop, Math.min(t1, an.t[last] + an.hop) - t0);
+    return {
+      t0, t1, dur, consDur, vowelDur: nuc.length ? (an.t[nuc[nuc.length - 1]] - an.t[nuc[0]] + an.hop) : 0,
+      voicedRatio, devoiced: voicedRatio < 0.25 && act > 0,
+      F1: pick(an.F1), F2: pick(an.F2), F3: pick(an.F3), f0: pick(an.f0), db: segMax,
+      fricCen: median(fric), nNuc: nuc.length, sp1: spread(an.F1), sp2: spread(an.F2),
+      implaus: implausible(mora, pick(an.F1), pick(an.F2))
+    };
+  }
+
+  // --- 区切りのおかしさを調べる（回ごと） ---
+  // 各音の母音部分の包絡が、その音の母音の型よりほかの母音の型にはっきり近い／短すぎる → 怪しい
+  function checkSeg(an, B, moras, tmpl) {
+    const out = [];
+    if (!an.env || !tmpl || !B) return out;
+    const VS = [...new Set(moras.map(m => m.vowel).filter(v => 'aiueo'.includes(v)))];
+    const fi = (t) => Math.max(0, Math.min(an.n - 1, Math.round((t - an.t[0]) / an.hop)));
+    moras.forEach((m, i) => {
+      const a = fi(B[i]), b = fi(B[i + 1]);
+      if (B[i + 1] - B[i] < 0.035) { out.push({ i, why: '短すぎる' }); return; }
+      if (!'aiueo'.includes(m.vowel) || m.alt || m.devoiceCand) return;
+      // 後ろ半分（子音を避ける）の有声フレームの平均
+      const o = new Float32Array(ENV_NB); let k = 0;
+      for (let f = a + Math.floor((b - a) / 2); f < b; f++) if (an.voiced[f]) { for (let j = 0; j < ENV_NB; j++) o[j] += an.env[f][j]; k++; }
+      if (k < 2) return;
+      for (let j = 0; j < ENV_NB; j++) o[j] /= k;
+      let best = null, bd = 1e9; const d = {};
+      for (const v of VS) { d[v] = envDist(o, tmpl[v]); if (d[v] < bd) { bd = d[v]; best = v; } }
+      if (best !== m.vowel && d[m.vowel] - bd > 2.5) out.push({ i, why: `「${VK[best]}」の音に聞こえる` });
+    });
+    return out;
+  }
+
+  // 男性の平均的な日本語母音（目安）
+  const REF_VOWELS = { a: [750, 1200], i: [300, 2250], u: [350, 1350], e: [500, 1900], o: [500, 850] };
+
+  function refsFromSpeech(moras, ms) {
+    const acc = {};
+    moras.forEach((m, i) => {
+      const x = ms[i];
+      // 「よう」の「う」のように別の母音で読まれやすい音は、基準作りに使わない（「う」の基準が「お」になってしまう）
+      if (!x || !'aiueo'.includes(m.vowel) || m.alt || !isFinite(x.F1) || !isFinite(x.F2) || x.devoiced) return;
+      (acc[m.vowel] = acc[m.vowel] || []).push([x.F1, x.F2]);
+    });
+    const out = {};
+    for (const v of 'aiueo') {
+      if (acc[v] && acc[v].length) out[v] = [median(acc[v].map(p => p[0])), median(acc[v].map(p => p[1]))];
+      else out[v] = REF_VOWELS[v].slice();
+    }
+    return out;
+  }
+
+  function nearestVowel(F1, F2, refs) {
+    let best = null, bd = 1e9;
+    for (const v of 'aiueo') {
+      const d = Math.hypot(Math.log(F1 / refs[v][0]) * 1.0, Math.log(F2 / refs[v][1]) * 1.2);
+      if (d < bd) { bd = d; best = v; }
+    }
+    return best;
+  }
+
+  const VK = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
+
+  // F1（k=1）／F2（k=2）の値を使ってよいか（母音の中のばらつきが小さい・その母音としてありえる値）
+  const SPREAD_MAX = 0.25;
+  function reliable(x, k) { if (x.implaus) return false; const v = k === 1 ? x.sp1 : x.sp2; return v == null || v <= SPREAD_MAX; }
+  // その母音としてありえない F2（男声・女声・歌でずれる分も含めた広い範囲）。
+  // 例：「お」の F1 と F2 が重なって1つの山になると、F3 を F2 と取り違えて 2400Hz になる → 測れなかった扱い
+  const F2_RANGE = { a: [800, 2000], i: [1500, 3400], u: [700, 2100], e: [1300, 2900], o: [500, 1500] };
+  function implausible(mora, F1, F2) {
+    if (!mora || !F2_RANGE[mora.vowel] || mora.alt || !isFinite(F2)) return false;
+    const [lo, hi] = F2_RANGE[mora.vowel];
+    return F2 < lo || F2 > hi;
+  }
+
+  // 話す(sp) と 歌う(sg) の比較メモ
+  function compare(mora, sp, sg, refs) {
+    const notes = [];
+    if (!sp || !sg) return notes;
+    if (sp.devoiced && !sg.devoiced) notes.push({ k: 'voice', s: 3, text: '話すと無声化 → 歌では声を乗せている', how: '息だけにせず、短くても声を乗せる' });
+    if (!sp.devoiced && sg.devoiced) notes.push({ k: 'voice', s: 3, text: '歌では息だけ（無声化）にしている', how: '声を出さず、息だけでささやくように' });
+    if (sp.dur > 0 && sg.dur / sp.dur > 2.5) notes.push({ k: 'len', s: 1, text: `長さ ${(sg.dur / sp.dur).toFixed(1)}倍`, how: '子音は早めに出し、母音で長く伸ばす' });
+    if (mora.cons && sp.consDur > 0.015 && sg.consDur > 0.015) {
+      const r = sg.consDur / sp.consDur;
+      if (r > 1.6) notes.push({ k: 'cons', s: 2, text: `子音を長めに（${Math.round(sp.consDur * 1000)}→${Math.round(sg.consDur * 1000)}ms）`, how: '子音を少しためてから母音へ' });
+      else if (r < 0.6) notes.push({ k: 'cons', s: 2, text: `子音を短く（${Math.round(sp.consDur * 1000)}→${Math.round(sg.consDur * 1000)}ms）`, how: '子音は一瞬で、すぐ母音に移る' });
+    }
+    if (isFinite(sp.fricCen) && isFinite(sg.fricCen) && ['s', 'sh', 'ts', 'ch', 'z', 'j'].includes(mora.cons)) {
+      const r = sg.fricCen / sp.fricCen;
+      if (r < 0.85) notes.push({ k: 'fric', s: 2, text: '歯擦音が低め（舌先が奥へ／こもった音に）', how: '舌先を少し奥に引いて、柔らかい「し」に' });
+      if (r > 1.15) notes.push({ k: 'fric', s: 2, text: '歯擦音が鋭く（舌先が前へ）', how: '舌先を前歯の裏に近づけて、鋭く' });
+    }
+    const ok = isFinite(sp.F1) && isFinite(sp.F2) && isFinite(sg.F1) && isFinite(sg.F2) && !sp.devoiced && !sg.devoiced;
+    // 「よう」の「う」のように前の音と続けて伸ばす音は、母音の位置を前の音で判定する（境目に手がかりがないため）
+    if (mora.alt) { notes.push({ k: 'warn', s: 0, text: '前の音と続けて伸ばす音（舌の位置は前の音で判定）' }); return notes; }
+    // 母音の中で値が大きくばらつく（測り間違いの可能性が高い）ものは使わない
+    const ok1 = ok && reliable(sp, 1) && reliable(sg, 1), ok2 = ok && reliable(sp, 2) && reliable(sg, 2);
+    if (ok && (!ok1 || !ok2)) notes.push({ k: 'warn', s: 0, text: (!ok1 ? '舌の高さ' : '舌の前後') + 'は測定がぶれたので判定しない' });
+    if ((ok1 || ok2) && 'aiueo'.includes(mora.vowel)) {
+      const r1 = ok1 ? sg.F1 / sp.F1 : 1, r2 = ok2 ? sg.F2 / sp.F2 : 1;
+      const parts = [], hows = [];
+      if (r1 > 1.15) { parts.push('下がって'); hows.push('あごを下げて口を縦に開ける'); }
+      else if (r1 < 0.87) { parts.push('上がって'); hows.push('あごを少し閉じて舌を上あごに近づける'); }
+      if (r2 > 1.1) { parts.push('前へ'); hows.push('舌先を下の前歯の裏に付けたまま、舌を前に出す'); }
+      else if (r2 < 0.9) { parts.push('奥へ'); hows.push('舌を少し奥に引いて、喉の奥を広げる'); }
+      if (parts.length) {
+        let txt = '舌が' + parts.join('、');
+        const nv = nearestVowel(sg.F1, sg.F2, refs);
+        let how = hows.join('。');
+        if (nv && nv !== mora.vowel) { txt += `（「${VK[nv]}」寄り）`; how = `「${VK[nv]}」を言うつもりで。` + how; }
+        notes.push({ k: 'tongue', s: 2 + Math.abs(Math.log(r1)) * 5 + Math.abs(Math.log(r2)) * 5, text: txt, how });
+      }
+      if (isFinite(sg.f0) && sg.f0 > sg.F1 * 0.9) notes.push({ k: 'warn', s: 0, text: '高い音なので舌の位置は参考値' });
+    }
+    return notes;
+  }
+
+  return { SR, analyze, segment, align, measure, compare, checkSeg, reliable, refsFromSpeech, REF_VOWELS, median, nearestVowel };
+})();
+
+
+</script>
+<script>
+// デモ用の合成音声（「きえない ひかりが」を 話す／歌う）
+const DEMO = (() => {
+  const SR = 16000;
+  function rng(seed) { let s = seed; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1; }
+  function reso(x, f, bw) {
+    const r = Math.exp(-Math.PI * bw / SR), th = 2 * Math.PI * f / SR, a1 = 2 * r * Math.cos(th), a2 = -r * r, g = 1 - r;
+    const y = new Float32Array(x.length);
+    for (let i = 0; i < x.length; i++) y[i] = g * x[i] + a1 * (y[i - 1] || 0) + a2 * (y[i - 2] || 0);
+    return y;
+  }
+  function synth(segs, seed) {
+    const r = rng(seed);
+    const total = Math.round(segs.reduce((a, s) => a + s.dur, 0) * SR);
+    const out = new Float32Array(total);
+    let pos = 0, phase = 0;
+    for (const s of segs) {
+      const n = Math.round(s.dur * SR);
+      let src = new Float32Array(n);
+      if (s.type === 'v') {
+        for (let i = 0; i < n; i++) {
+          const vib = s.vib ? 1 + 0.012 * Math.sin(2 * Math.PI * 5.5 * (pos + i) / SR) : 1;
+          phase += s.f0 * vib / SR;
+          if (phase >= 1) { phase -= 1; src[i] = 1; }
+          src[i] += 0.003 * r();
+        }
+        for (let k = 0; k < 2; k++) { let y = 0; for (let i = 0; i < n; i++) { y = 0.97 * y + src[i]; src[i] = y; } }
+        let y = src;
+        [[s.F[0], 80], [s.F[1], 100], [s.F[2], 140], [3500, 200]].forEach(([f, b]) => { y = reso(y, f, b); });
+        const z = new Float32Array(n); for (let i = 0; i < n; i++) z[i] = y[i] - (y[i - 1] || 0);
+        src = z;
+      } else if (s.type === 's') {
+        for (let i = 0; i < n; i++) src[i] = r();
+        src = reso(src, s.cen || 5000, 1500);
+      } else { for (let i = 0; i < n; i++) src[i] = 0.0005 * r(); }
+      let m = 0; for (const v of src) m = Math.max(m, Math.abs(v));
+      const amp = s.amp ?? (s.type === 'v' ? 0.5 : s.type === 's' ? 0.12 : 1);
+      if (s.type !== 'n') for (let i = 0; i < n; i++) src[i] = src[i] / (m || 1) * amp;
+      const fd = Math.min(80, n / 4);
+      for (let i = 0; i < fd; i++) { src[i] *= i / fd; src[n - 1 - i] *= i / fd; }
+      out.set(src, pos); pos += n;
+    }
+    return out;
+  }
+  const V = { a: [750, 1200, 2500], i: [300, 2250, 3000], u: [350, 1350, 2400], e: [500, 1900, 2600], o: [500, 850, 2500] };
+  const N_ = [260, 1500, 2500];
+  function speak() {
+    return synth([
+      { dur: .2, type: 'n' },
+      { dur: .04, type: 'n' }, { dur: .03, type: 's', cen: 2600 }, { dur: .08, type: 'v', f0: 145, F: V.i },
+      { dur: .09, type: 'v', f0: 140, F: V.e },
+      { dur: .045, type: 'v', f0: 138, F: N_, amp: .22 }, { dur: .1, type: 'v', f0: 135, F: V.a },
+      { dur: .09, type: 'v', f0: 128, F: V.i },
+      { dur: .12, type: 'n' },
+      { dur: .09, type: 's', cen: 3600 },
+      { dur: .05, type: 'n' }, { dur: .03, type: 's', cen: 2000, amp: .1 }, { dur: .09, type: 'v', f0: 130, F: V.a },
+      { dur: .03, type: 'v', f0: 126, F: [350, 1400, 2400], amp: .2 }, { dur: .1, type: 'v', f0: 122, F: V.i },
+      { dur: .035, type: 'n' }, { dur: .015, type: 's', cen: 1800, amp: .08 }, { dur: .12, type: 'v', f0: 112, F: V.a },
+      { dur: .3, type: 'n' }], 11);
+  }
+  function sing() {
+    return synth([
+      { dur: .2, type: 'n' },
+      { dur: .05, type: 'n' }, { dur: .045, type: 's', cen: 2600 }, { dur: .22, type: 'v', f0: 147, F: V.i },
+      { dur: .25, type: 'v', f0: 147, F: V.e },
+      { dur: .06, type: 'v', f0: 165, F: N_, amp: .25 }, { dur: .62, type: 'v', f0: 165, F: [800, 1250, 2500], vib: true },
+      { dur: .1, type: 'v', f0: 165, F: [340, 2150, 2900], amp: .35 },
+      { dur: .15, type: 'n' },
+      { dur: .08, type: 's', cen: 3600 },
+      { dur: .05, type: 'n' }, { dur: .035, type: 's', cen: 2000, amp: .1 }, { dur: .22, type: 'v', f0: 196, F: V.a },
+      { dur: .03, type: 'v', f0: 210, F: [350, 1400, 2400], amp: .2 }, { dur: .95, type: 'v', f0: 220, F: [440, 1900, 2700], vib: true },
+      { dur: .07, type: 'v', f0: 196, F: N_, amp: .25 }, { dur: .5, type: 'v', f0: 196, F: [720, 1180, 2500], vib: true },
+      { dur: .35, type: 'n' }], 12);
+  }
+  return { speak, sing, reading: 'きえない ひかりが', lyric: '消えない光が' };
+})();
+
+</script>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const COL = { speak: '#5ab0ff', sing: '#ff9a3c', mySpeak: '#6fd38a', myTry: '#c58cff' };
+const VK = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
+let actx = null;
+const ac = () => (actx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+const S = {
+  moras: [],
+  takes: {},
+  sel: -1,
+  msel: -1,
+  edits: {},   // モーラ番号 → 手で書き換えた「気づき」
+  how: {},     // モーラ番号 → 手で書き換えた「やり方」
+  side: {},    // モーラ番号 → 正面から見た舌（感覚の記録）
+  rounds: [],  // 回ごとの録音 { speak, sing, includeUser, at }
+  cur: 0,      // 画面の「話す」「歌う」に表示している回
+  view: 'all', // 比べる：'all'＝全部の回のまとめ／'one'＝表示中の回だけ
+};
+// ---------- 回（同じ歌詞を何回か録って、毎回同じ変化だけを信じる） ----------
+const NEED_ROUNDS = 5;  // この回数そろえば「確定」
+const MIN_ROUNDS = 3;   // これより少ないと判定しない
+const RKEYS = ['buf', 'x16', 'an', 'specImg', 'bounds', 'ms', 'model', 'manual', 'onsets'];
+function newRound() {
+  const R = { includeUser: null, at: Date.now() };
+  R.speak = { id: 'speak', round: R }; R.sing = { id: 'sing', round: R };
+  return R;
+}
+S.rounds.push(newRound());
+const curRound = () => S.rounds[S.cur];
+const roundDone = (R) => !!(R && S.moras.length && R.speak.ms && R.sing.ms && R.speak.ms.length === S.moras.length && R.sing.ms.length === S.moras.length);
+// 区切りがおかしい音（自動チェック）。区切りが変わったら作り直す
+function roundFlags(R) {
+  if (!roundDone(R)) return [];
+  const key = JSON.stringify([Array.from(R.speak.bounds), Array.from(R.sing.bounds)]);
+  if (R.flagKey === key) return R.flags;
+  const m = voiceModel(R.speak), tm = m && m.tmpl;
+  const f = [];
+  for (const [id, T] of [['speak', R.speak], ['sing', R.sing]]) for (const x of AN.checkSeg(T.an, T.bounds, S.moras, tm)) f.push({ ...x, id });
+  R.flagKey = key; R.flags = f;
+  return f;
+}
+// 使う回：自分で選んだらそれに従う。選んでいなければ、区切りが怪しい回は外す（精度優先）
+const roundUsed = (R) => roundDone(R) && (R.includeUser != null ? R.includeUser : !roundFlags(R).length);
+const usedRounds = () => S.rounds.filter(roundUsed);
+
+// ---------- 歌詞 ----------
+function setReading() {
+  S.moras = KANA.toMora($('reading').value);
+  S.edits = {}; S.how = {}; S.side = {};
+  S.sel = -1;
+  const c = $('chips'); c.innerHTML = '';
+  S.moras.forEach((m) => {
+    const d = document.createElement('div');
+    d.className = 'chip' + (m.devoiceCand ? ' dv' : '');
+    d.innerHTML = `${m.kana}<small>${m.roma}</small>`;
+    c.appendChild(d);
+  });
+  // 読みが変わったら、全部の回の母音の型と区切りを作り直す（話す→歌うの順）
+  for (const R of S.rounds) for (const id of ['speak', 'sing']) { R[id].model = null; if (R[id].an) autoSegment(R[id], false); }
+  for (const id of ['mySpeak', 'myTry']) { const T = S.takes[id]; if (!T) continue; T.model = null; if (T.an) autoSegment(T, false); }
+  refreshAll();
+}
+$('reading').addEventListener('input', debounce(setReading, 300));
+function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
+
+// ---------- 録音／読み込み ----------
+async function to16k(buf) {
+  const len = Math.ceil(buf.duration * AN.SR);
+  const oc = new OfflineAudioContext(1, len, AN.SR);
+  let mono = buf;
+  if (buf.numberOfChannels > 1) {
+    mono = new AudioBuffer({ length: buf.length, sampleRate: buf.sampleRate, numberOfChannels: 1 });
+    const d = mono.getChannelData(0);
+    for (let c = 0; c < buf.numberOfChannels; c++) { const s = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] += s[i] / buf.numberOfChannels; }
+  }
+  const src = oc.createBufferSource(); src.buffer = mono; src.connect(oc.destination); src.start();
+  const r = await oc.startRendering();
+  return r.getChannelData(0).slice();
+}
+function bufFrom16k(x) {
+  const b = ac().createBuffer(1, x.length, AN.SR);
+  b.getChannelData(0).set(x);
+  return b;
+}
+
+const WORKLET = `class R extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('lm-rec',R)`;
+
+let workletState = 'none', micStream = null;
+async function startRec(T) {
+  const ctx = ac(); await ctx.resume();
+  // ファイルを直接開いたとき（file://）は blob: の読み込みが拒否されるので、data: → ScriptProcessor の順に試す
+  if (ctx.audioWorklet && workletState === 'none') {
+    workletState = 'fail';
+    const urls = [URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' })), 'data:application/javascript;base64,' + btoa(WORKLET)];
+    for (const u of urls) { try { await ctx.audioWorklet.addModule(u); workletState = 'ok'; break; } catch (e) {} }
+  }
+  // 許可を毎回求められないよう、一度もらったマイクはページを閉じるまで使い回す
+  if (!micStream || !micStream.getAudioTracks().some(t => t.readyState === 'live')) {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  }
+  const stream = micStream;
+  const src = ctx.createMediaStreamSource(stream);
+  const chunks = [];
+  let node;
+  if (workletState === 'ok') {
+    node = new AudioWorkletNode(ctx, 'lm-rec');
+    node.port.onmessage = (e) => chunks.push(e.data);
+  } else {
+    node = ctx.createScriptProcessor(2048, 1, 1);
+    node.onaudioprocess = (e) => chunks.push(e.inputBuffer.getChannelData(0).slice());
+  }
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  src.connect(node); node.connect(mute); mute.connect(ctx.destination);
+  const t0 = performance.now();
+  const timer = setInterval(() => { T.ui.status.textContent = `録音中 ${((performance.now() - t0) / 1000).toFixed(1)}秒`; }, 100);
+  T.rec = {
+    stop: async () => {
+      clearInterval(timer);
+      src.disconnect(); node.disconnect();
+      const n = chunks.reduce((a, c) => a + c.length, 0);
+      const all = new Float32Array(n); let p = 0; for (const c of chunks) { all.set(c, p); p += c.length; }
+      const b = ctx.createBuffer(1, n, ctx.sampleRate); b.getChannelData(0).set(all);
+      T.rec = null;
+      T.bounds = null; // 録り直したら区切りも付け直す（前のテイクの区切りが残っていた）
+      await loadBuffer(T, b);
+    }
+  };
+}
+
+async function loadBuffer(T, buf, x16) {
+  T.buf = buf; T.model = null;
+  T.ui.status.textContent = '解析中…';
+  await new Promise(r => setTimeout(r, 30));
+  T.x16 = x16 || await to16k(buf);
+  if (T.x16.length / AN.SR > 40) { T.ui.status.textContent = '40秒以内の短いフレーズにしてください'; return; }
+  const t = performance.now();
+  T.an = AN.analyze(T.x16);
+  T.specImg = makeSpecImage(T.an);
+  if (!T.bounds || T.bounds.length !== S.moras.length + 1) autoSegment(T); else remeasure(T);
+  T.ui.status.textContent = `${T.an.duration.toFixed(1)}秒（解析 ${Math.round(performance.now() - t)}ms）`;
+  refreshAll();
+}
+
+// 歌う（まねして歌う）は、同じ人の「話す」から作った母音の型を出発点にして区切る。
+// 歌うと母音が別の母音寄りになる（例：え→あ寄り）ので、歌の音だけで型を作ると母音どうしの区別がつかなくなるため
+const BASE_OF = { sing: 'speak', myTry: 'mySpeak' };
+const NEXT_OF = { speak: 'sing', mySpeak: 'myTry' };
+function voiceModel(T) {
+  if (!T || !T.an || !S.moras.length) return null;
+  if (!T.model || T.model.n !== S.moras.length) {
+    const b = AN.align(T.an, S.moras);
+    T.model = b && b.tmpl ? { tmpl: b.tmpl, refs: b.refs, n: S.moras.length } : null;
+  }
+  return T.model;
+}
+function autoSegment(T, chain = true) {
+  if (!T.an) return;
+  const ctx = T.round || S.takes; // 回のデータなら、その回の「話す」を型にする
+  const base = BASE_OF[T.id] ? voiceModel(ctx[BASE_OF[T.id]]) : null;
+  const b = AN.align(T.an, S.moras, base ? { tmpl: base.tmpl, refs: base.refs } : {});
+  T.bounds = b;
+  T.model = b && b.tmpl && !base ? { tmpl: b.tmpl, refs: b.refs, n: S.moras.length } : T.model;
+  T.manual = false;
+  remeasure(T);
+  // 話すを録り直したら、手で直していない歌の区切りも新しい型で付け直す
+  const nx = NEXT_OF[T.id] && ctx[NEXT_OF[T.id]];
+  if (chain && nx && nx.an && !nx.manual) autoSegment(nx, false);
+}
+// 区切り処理の結果から、各音の母音の始まりを取り出す（手で区切りを動かして範囲外になったものは使わない）
+function vowelOnsets(T) {
+  const st = T.bounds && T.bounds.states, B = T.bounds, an = T.an, out = [];
+  if (!st || st.length !== an.n) return out;
+  for (let f = 0; f < an.n; f++) {
+    const s = st[f];
+    if (s.kind === 'v' && out[s.mora] == null) out[s.mora] = an.t[f] - an.hop / 2;
+  }
+  return out.map((t, i) => (t != null && t > B[i] + 0.005 && t < B[i + 1] - 0.03) ? t : null);
+}
+function remeasure(T) {
+  if (!T.an || !T.bounds) return;
+  const st = T.bounds.states;
+  const on = st && st.length === T.an.n ? vowelOnsets(T) : (T.onsets || []);
+  T.onsets = on;
+  T.ms = S.moras.map((m, i) => AN.measure(T.an, T.bounds[i], T.bounds[i + 1], m, on[i]));
+}
+
+// ---------- 再生 ----------
+let playing = null;
+function play(T, t0, t1) {
+  if (!T || !T.buf) return;
+  stop();
+  const ctx = ac(); ctx.resume();
+  const s = ctx.createBufferSource(); s.buffer = T.buf;
+  const gn = ctx.createGain(); s.connect(gn); gn.connect(ctx.destination);
+  const dur = t1 != null ? Math.max(0.05, t1 - t0) : undefined;
+  const now = ctx.currentTime;
+  if (dur != null) { // 区間の端で「プツッ」とならないよう 8ms でフェード
+    gn.gain.setValueAtTime(0, now); gn.gain.linearRampToValueAtTime(1, now + 0.008);
+    gn.gain.setValueAtTime(1, now + Math.max(0.008, dur - 0.008)); gn.gain.linearRampToValueAtTime(0, now + dur);
+  }
+  s.start(0, t0 || 0, dur);
+  playing = { s, T, start: ctx.currentTime, off: t0 || 0, end: t1 ?? T.buf.duration };
+  s.onended = () => { if (playing && playing.s === s) { playing = null; drawTake(T); } };
+  const tick = () => { if (!playing || playing.s !== s) return; drawTake(T); requestAnimationFrame(tick); };
+  tick();
+}
+function stop() { if (playing) { try { playing.s.stop(); } catch (e) {} const T = playing.T; playing = null; drawTake(T); } }
+
+// ---------- テイクのパネル ----------
+function makeTake(id, no, label, desc) {
+  const sec = $('take-' + id);
+  sec.innerHTML = `
+    <h2><span class="no">${no}</span><span style="color:${COL[id]}">●</span>${label}<span class="status rno"></span></h2>
+    <div class="status">${desc}</div>
+    <div class="row" style="margin-top:8px">
+      <button class="rec">● 録音</button>
+      <label class="btn" style="margin:0">ファイル<input type="file" accept="audio/*,video/*" hidden></label>
+      <button class="play" disabled>▶ 再生</button>
+      <button class="auto" disabled>自動で区切り直す</button>
+      <span class="status st"></span>
+    </div>
+    <canvas class="take"></canvas>
+    <div class="hint">縦線をドラッグして区切りを直せます。区間をタップするとその音だけ再生。</div>
+    ${id === 'sing' ? '<div class="row" style="margin-top:10px"><button class="primary next">＋ 次の回を録る（今の回は残す）</button><span class="status nst"></span></div>' : ''}`;
+  const T = { id, label, ui: { next: sec.querySelector('.next'), nst: sec.querySelector('.nst'), rno: sec.querySelector('.rno'), rec: sec.querySelector('.rec'), file: sec.querySelector('input[type=file]'), play: sec.querySelector('.play'), auto: sec.querySelector('.auto'), status: sec.querySelector('.st'), cv: sec.querySelector('canvas') } };
+  S.takes[id] = T;
+  if (id === 'speak' || id === 'sing') for (const k of RKEYS) Object.defineProperty(T, k, {
+    get() { const R = curRound(); return R ? R[id][k] : undefined; },
+    set(v) { const R = curRound(); if (R) R[id][k] = v; },
+  });
+  T.ui.rec.onclick = async () => {
+    if (T.rec) { T.ui.rec.classList.remove('on'); T.ui.rec.textContent = '● 録音'; await T.rec.stop(); return; }
+    try {
+      stop();
+      await startRec(T);
+      T.ui.rec.classList.add('on'); T.ui.rec.textContent = '■ 停止';
+    } catch (e) { T.ui.status.textContent = 'マイクが使えません：' + e.message; }
+  };
+  T.ui.file.onchange = async () => {
+    const f = T.ui.file.files[0]; if (!f) return;
+    try { const b = await ac().decodeAudioData(await f.arrayBuffer()); T.bounds = null; await loadBuffer(T, b); }
+    catch (e) { T.ui.status.textContent = '読み込めませんでした：' + e.message; }
+    T.ui.file.value = '';
+  };
+  if (T.ui.next) T.ui.next.onclick = () => $('rNew').onclick(); // 歌を録ったその場で次の回へ（上までスクロールしなくていいように）
+  T.ui.play.onclick = () => { if (playing && playing.T === T) stop(); else play(T, 0); };
+  T.ui.auto.onclick = () => { autoSegment(T); refreshAll(); };
+  attachDrag(T);
+  new ResizeObserver(() => drawTake(T)).observe(T.ui.cv);
+  return T;
+}
+
+function makeSpecImage(an) {
+  const w = an.n, h = an.spec[0] ? an.spec[0].length : 1;
+  const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = h;
+  const g = c.getContext('2d'); const img = g.createImageData(c.width, h);
+  let mx = -1e9; for (let f = 0; f < w; f++) for (let b = 0; b < h; b++) mx = Math.max(mx, an.spec[f][b]);
+  for (let f = 0; f < w; f++) for (let b = 0; b < h; b++) {
+    const v = Math.max(0, Math.min(1, (an.spec[f][b] - (mx - 70)) / 70));
+    const y = h - 1 - b, i = (y * c.width + f) * 4;
+    // 暗い紫→赤→黄
+    img.data[i] = Math.round(255 * Math.min(1, v * 1.6));
+    img.data[i + 1] = Math.round(255 * Math.max(0, v * 1.5 - 0.5));
+    img.data[i + 2] = Math.round(255 * Math.max(0, 0.45 - Math.abs(v - 0.3)) * 1.2);
+    img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+function fitCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { w, h, dpr };
+}
+
+function drawTake(T) {
+  if (!T || !T.ui) return; // 画面に出ていない回のデータ
+  const cv = T.ui.cv; if (!cv.clientWidth) return;
+  const { w, h, dpr } = fitCanvas(cv);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#0d0f13'; g.fillRect(0, 0, w, h);
+  const has = !!T.an;
+  T.ui.play.disabled = !has; T.ui.auto.disabled = !has;
+  if (!has) { g.fillStyle = '#555'; g.font = `${13 * dpr}px sans-serif`; g.fillText('まだ録音がありません', 12 * dpr, 24 * dpr); return; }
+  const an = T.an, D = an.duration, labH = 26 * dpr, sh = h - labH;
+  const X = (t) => t / D * w;
+  g.imageSmoothingEnabled = true;
+  g.globalAlpha = 0.9; g.drawImage(T.specImg, X(an.t[0]), 0, X(an.t[an.n - 1]) - X(an.t[0]), sh); g.globalAlpha = 1;
+  // フォルマント
+  const Y = (hz) => sh - hz / 5000 * sh;
+  for (let f = 0; f < an.n; f++) {
+    if (!an.voiced[f]) continue;
+    const x = X(an.t[f]);
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    if (isFinite(an.F1[f])) g.fillRect(x - dpr, Y(an.F1[f]) - dpr, 2 * dpr, 2 * dpr);
+    g.fillStyle = 'rgba(140,220,255,.85)';
+    if (isFinite(an.F2[f])) g.fillRect(x - dpr, Y(an.F2[f]) - dpr, 2 * dpr, 2 * dpr);
+  }
+  g.fillStyle = '#888'; g.font = `${10 * dpr}px sans-serif`;
+  g.fillText('5kHz', 4 * dpr, 12 * dpr); g.fillText('F1 白・F2 水色', w - 90 * dpr, 12 * dpr);
+  // 区切り
+  const B = T.bounds || [];
+  g.fillStyle = '#16191f'; g.fillRect(0, sh, w, labH);
+  for (let i = 0; i < S.moras.length && i + 1 < B.length; i++) {
+    const x0 = X(B[i]), x1 = X(B[i + 1]);
+    if (i === S.sel) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x0, 0, x1 - x0, h); }
+    const m = T.ms && T.ms[i];
+    g.fillStyle = i === S.sel ? '#fff' : '#cfd3da';
+    g.font = `${(x1 - x0 < 18 * dpr ? 11 : 15) * dpr}px sans-serif`;
+    g.textAlign = 'center';
+    g.fillText(S.moras[i].kana, (x0 + x1) / 2, sh + 18 * dpr);
+    if (m && m.devoiced) { g.fillStyle = '#e6c35c'; g.font = `${10 * dpr}px sans-serif`; g.fillText('息', (x0 + x1) / 2, sh - 4 * dpr); }
+  }
+  g.textAlign = 'left';
+  g.strokeStyle = COL[T.id]; g.lineWidth = 2 * dpr;
+  B.forEach((b, i) => { const x = X(b); g.globalAlpha = (i === 0 || i === B.length - 1) ? 0.5 : 1; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); });
+  g.globalAlpha = 1;
+  if (playing && playing.T === T) {
+    const t = playing.off + (ac().currentTime - playing.start);
+    g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.moveTo(X(t), 0); g.lineTo(X(t), h); g.stroke();
+  }
+}
+
+function attachDrag(T) {
+  const cv = T.ui.cv;
+  let drag = -1, moved = false, downT = 0;
+  const tAt = (e) => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * (T.an ? T.an.duration : 1); };
+  cv.addEventListener('pointerdown', (e) => {
+    if (!T.an || !T.bounds) return;
+    const r = cv.getBoundingClientRect(), t = tAt(e), D = T.an.duration;
+    let best = -1, bd = 1e9;
+    T.bounds.forEach((b, i) => { const d = Math.abs(b - t) / D * r.width; if (d < bd) { bd = d; best = i; } });
+    drag = bd < 12 ? best : -1; moved = false; downT = t;
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (drag < 0) return;
+    const t = tAt(e), B = T.bounds;
+    const lo = drag > 0 ? B[drag - 1] + 0.02 : 0, hi = drag < B.length - 1 ? B[drag + 1] - 0.02 : T.an.duration;
+    B[drag] = Math.max(lo, Math.min(hi, t)); moved = true; T.manual = true;
+    remeasure(T); drawTake(T);
+  });
+  cv.addEventListener('pointerup', () => {
+    if (drag >= 0 && moved) { drag = -1; refreshAll(); return; }
+    drag = -1;
+    const B = T.bounds; if (!B) return;
+    for (let i = 0; i + 1 < B.length; i++) if (downT >= B[i] && downT < B[i + 1]) { S.sel = i; play(T, B[i], B[i + 1]); refreshAll(); return; }
+  });
+}
+
+// ---------- 比較 ----------
+function ready() {
+  const a = S.takes.speak, b = S.takes.sing;
+  return S.moras.length && a.ms && b.ms && a.ms.length === S.moras.length && b.ms.length === S.moras.length;
+}
+function autoNotes() {
+  const sp = S.takes.speak.ms, sg = S.takes.sing.ms;
+  const refs = AN.refsFromSpeech(S.moras, sp);
+  return { refs, notes: S.moras.map((m, i) => AN.compare(m, sp[i], sg[i], refs)) };
+}
+
+// ---------- 全部の回のまとめ ----------
+// 判定ライン（1回だけの比較と同じ）
+const TH = { f1up: Math.log(1.15), f1dn: Math.log(0.87), f2up: Math.log(1.1), f2dn: Math.log(0.9), lenUp: Math.log(2.5), consUp: Math.log(1.6), consDn: Math.log(0.6), fricUp: Math.log(1.15), fricDn: Math.log(0.85) };
+const LV = { fix: '確定', tmp: '暫定', weak: 'わずか', var: '回によって違う' };
+const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(Math.round((Math.exp(x) - 1) * 100));
+// vals：回ごとの変化（対数）。全部の回で同じ向き かつ 中央値が判定ラインを越えたら「確定（5回以上）／暫定（3〜4回）」
+function judge(vals, up, dn) {
+  const n = vals.length;
+  if (n < MIN_ROUNDS) return { lv: 'few', n };
+  const med = AN.median(vals), dir = med >= up ? 1 : med <= dn ? -1 : 0;
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  // 判定ラインには届かないが、全部の回で同じ向き・ラインの半分以上 →「わずか（毎回同じ向き）」
+  if (!dir && vals.every(x => Math.sign(x) === Math.sign(med)) && (med >= up / 2 || med <= dn / 2)) return { lv: 'weak', n, med, lo, hi, dir: Math.sign(med) };
+  if (!dir) return { lv: (hi >= up && lo <= dn) || ((hi >= up || lo <= dn) && vals.some(x => Math.sign(x) !== Math.sign(med))) ? 'var' : 'none', n, med, lo, hi, dir };
+  const same = vals.every(x => Math.sign(x) === dir);
+  return { lv: !same ? 'var' : n >= NEED_ROUNDS ? 'fix' : 'tmp', n, med, lo, hi, dir };
+}
+const range = (j) => `${pct(j.lo)}〜${pct(j.hi)}%`;
+// 外れ値：ほかの回から大きく外れた値（中央値から 35% 以上、かつ回どうしのばらつきの 3倍以上）は測り間違いの可能性が高いので除く。
+// items：[{k: 回の番号, v: 変化（対数）}]。4回以上あるときだけ使う
+const OUT_ABS = Math.log(1.35);
+function dropOutliers(items) {
+  if (items.length < 4) return { keep: items, out: [] };
+  const med = AN.median(items.map(x => x.v));
+  const mad = AN.median(items.map(x => Math.abs(x.v - med))) * 1.4826;
+  const lim = Math.max(OUT_ABS, 3 * mad);
+  return { keep: items.filter(x => Math.abs(x.v - med) <= lim), out: items.filter(x => Math.abs(x.v - med) > lim).map(x => x.k) };
+}
+function consensus() {
+  const Rs = usedRounds(), n = Rs.length;
+  const refsL = Rs.map(R => AN.refsFromSpeech(S.moras, R.speak.ms));
+  const refs = {};
+  for (const v of 'aiueo') refs[v] = refsL.length ? [AN.median(refsL.map(r => r[v][0])), AN.median(refsL.map(r => r[v][1]))] : AN.REF_VOWELS[v].slice();
+  const C = S.moras.map((m, i) => {
+    const sp = Rs.map(R => R.speak.ms[i]), sg = Rs.map(R => R.sing.ms[i]);
+    const c = { n, sp, sg, notes: [], j: {} };
+    const med = (a, k) => AN.median(a.map(x => x[k]));
+    c.durSp = med(sp, 'dur'); c.durSg = med(sg, 'dur');
+    const dvSp = sp.filter(x => x.devoiced).length, dvSg = sg.filter(x => x.devoiced).length;
+    c.dvSp = dvSp * 2 > n; c.dvSg = dvSg * 2 > n;
+    c.lv = 'none';
+    const RANK = { fix: 4, tmp: 3, weak: 2, var: 1, none: 0 };
+    const add = (o) => { c.notes.push(o); if ((RANK[o.lv] || 0) > (RANK[c.lv] || 0)) c.lv = o.lv; };
+    const lvOK = (j) => j.lv === 'fix' || j.lv === 'tmp';
+    // 声か息か
+    if (n >= MIN_ROUNDS) {
+      const lv = n >= NEED_ROUNDS ? 'fix' : 'tmp';
+      if (dvSp === n && dvSg === 0) add({ k: 'voice', s: 3, lv, text: '話すと無声化 → 歌では声を乗せている', how: '息だけにせず、短くても声を乗せる' });
+      else if (dvSp === 0 && dvSg === n) add({ k: 'voice', s: 3, lv, text: '歌では息だけ（無声化）にしている', how: '声を出さず、息だけでささやくように' });
+      else if (sp.some((x, k) => x.devoiced !== sg[k].devoiced) && !(dvSp === n && dvSg === n)) add({ k: 'voice', s: 0, lv: 'var', text: `息だけ／声ありが回によって違う（話す 息${dvSp}回・歌う 息${dvSg}回）` });
+    }
+    // 長さ
+    const jl = judge(sp.map((x, k) => Math.log(sg[k].dur / x.dur)).filter(isFinite), TH.lenUp, -Infinity);
+    c.j.len = jl;
+    if (lvOK(jl)) add({ k: 'len', s: 1, lv: jl.lv, text: `長さ ${Math.exp(jl.med).toFixed(1)}倍`, how: '子音は早めに出し、母音で長く伸ばす' });
+    else if (jl.lv === 'weak') add({ k: 'len', s: 0, lv: 'weak', text: `長さ ${Math.exp(jl.med).toFixed(1)}倍（毎回長くなる・${jl.lo != null ? Math.exp(jl.lo).toFixed(1) + '〜' + Math.exp(jl.hi).toFixed(1) + '倍' : ''}）` });
+    // 子音の長さ
+    if (m.cons) {
+      const v = sp.map((x, k) => x.consDur > 0.015 && sg[k].consDur > 0.015 ? Math.log(sg[k].consDur / x.consDur) : NaN).filter(isFinite);
+      const jc = judge(v, TH.consUp, TH.consDn); c.j.cons = jc;
+      const a = Math.round(med(sp, 'consDur') * 1000), b = Math.round(med(sg, 'consDur') * 1000);
+      // 子音は 20〜60ms と短く、区切りが 1〜2 フレームずれるだけで比が大きく変わる。差が 20ms 未満なら言い切らない
+      if (lvOK(jc) && Math.abs(b - a) < 20) add({ k: 'cons', s: 0, lv: 'weak', text: `子音がわずかに${jc.dir > 0 ? '長め' : '短め'}（${a}→${b}ms・差が小さいので参考）` });
+      else if (lvOK(jc)) add(jc.dir > 0 ? { k: 'cons', s: 2, lv: jc.lv, text: `子音を長めに（${a}→${b}ms）`, how: '子音を少しためてから母音へ' } : { k: 'cons', s: 2, lv: jc.lv, text: `子音を短く（${a}→${b}ms）`, how: '子音は一瞬で、すぐ母音に移る' });
+      else if (jc.lv === 'var') add({ k: 'cons', s: 0, lv: 'var', text: `子音の長さは回によって違う（${range(jc)}）` });
+    }
+    // 歯擦音
+    if (['s', 'sh', 'ts', 'ch', 'z', 'j'].includes(m.cons)) {
+      const v = sp.map((x, k) => isFinite(x.fricCen) && isFinite(sg[k].fricCen) ? Math.log(sg[k].fricCen / x.fricCen) : NaN).filter(isFinite);
+      const jf = judge(v, TH.fricUp, TH.fricDn);
+      if (lvOK(jf)) add(jf.dir < 0 ? { k: 'fric', s: 2, lv: jf.lv, text: '歯擦音が低め（舌先が奥へ／こもった音に）', how: '舌先を少し奥に引いて、柔らかい音に' } : { k: 'fric', s: 2, lv: jf.lv, text: '歯擦音が鋭く（舌先が前へ）', how: '舌先を前歯の裏に近づけて、鋭く' });
+    }
+    // 舌の位置（F1＝高さ、F2＝前後）
+    if (m.alt) add({ k: 'warn', s: 0, lv: 'none', text: '前の音と続けて伸ばす音（舌の位置は前の音で判定）' });
+    else if ('aiueo'.includes(m.vowel)) {
+      const okv = (x, y, q) => x && y && !x.devoiced && !y.devoiced && isFinite(x['F' + q]) && isFinite(y['F' + q]) && AN.reliable(x, q) && AN.reliable(y, q);
+      const i1 = [], i2 = [];
+      sp.forEach((x, k) => { const y = sg[k]; if (okv(x, y, 1)) i1.push({ k, v: Math.log(y.F1 / x.F1) }); if (okv(x, y, 2)) i2.push({ k, v: Math.log(y.F2 / x.F2) }); });
+      const o1 = dropOutliers(i1), o2 = dropOutliers(i2);
+      c.out1 = o1.out; c.out2 = o2.out;
+      const v1 = o1.keep.map(x => x.v), v2 = o2.keep.map(x => x.v);
+      const use1 = new Set(o1.keep.map(x => x.k)), use2 = new Set(o2.keep.map(x => x.k));
+      const j1 = judge(v1, TH.f1up, TH.f1dn), j2 = judge(v2, TH.f2up, TH.f2dn);
+      c.j.f1 = j1; c.j.f2 = j2;
+      const parts = [], hows = []; let lv = 'fix';
+      if (lvOK(j1)) { parts.push(j1.dir > 0 ? '下がって' : '上がって'); hows.push(j1.dir > 0 ? 'あごを下げて口を縦に開ける' : 'あごを少し閉じて舌を上あごに近づける'); if (j1.lv === 'tmp') lv = 'tmp'; }
+      if (lvOK(j2)) { parts.push(j2.dir > 0 ? '前へ' : '奥へ'); hows.push(j2.dir > 0 ? '舌先を下の前歯の裏に付けたまま、舌を前に出す' : '舌を少し奥に引いて、喉の奥を広げる'); if (j2.lv === 'tmp') lv = 'tmp'; }
+      // 図に描く位置：測れた回の中央値
+      const useQ = (q, k) => (q === 1 ? use1 : use2).has(k);
+      const spF = [1, 2].map(q => AN.median(sp.filter((x, k) => okv(x, sg[k], q) && useQ(q, k)).map(x => x['F' + q])));
+      const sgF = [1, 2].map(q => AN.median(sg.filter((y, k) => okv(sp[k], y, q) && useQ(q, k)).map(y => y['F' + q])));
+      if (v1.length >= MIN_ROUNDS && v2.length >= MIN_ROUNDS) { c.spF = spF; c.sgF = sgF; }
+      c.vec = [v1.length ? AN.median(v1) : NaN, v2.length ? AN.median(v2) : NaN];
+      if (parts.length) {
+        let txt = '舌が' + parts.join('、'), how = hows.join('。');
+        if (lvOK(j1) && lvOK(j2) && isFinite(sgF[0]) && isFinite(sgF[1])) {
+          const nv = AN.nearestVowel(sgF[0], sgF[1], refs);
+          if (nv && nv !== m.vowel) { txt += `（「${VK[nv]}」寄り）`; how = `「${VK[nv]}」を言うつもりで。` + how; }
+        }
+        add({ k: 'tongue', s: 2 + Math.abs(lvOK(j1) ? j1.med : 0) * 5 + Math.abs(lvOK(j2) ? j2.med : 0) * 5, lv, text: txt, how });
+      }
+      if (j1.lv === 'weak') add({ k: 'tongue', s: 0, lv: 'weak', text: `舌がわずかに${j1.dir > 0 ? '下がる' : '上がる'}（毎回同じ向き・${range(j1)}）` });
+      if (j2.lv === 'weak') add({ k: 'tongue', s: 0, lv: 'weak', text: `舌がわずかに${j2.dir > 0 ? '前へ' : '奥へ'}（毎回同じ向き・${range(j2)}）` });
+      if (j1.lv === 'var') add({ k: 'tongue', s: 0, lv: 'var', text: `舌の高さは回によって違う（${range(j1)}）` });
+      if (j2.lv === 'var') add({ k: 'tongue', s: 0, lv: 'var', text: `舌の前後は回によって違う（${range(j2)}）` });
+      const outs = [...new Set([...o1.out, ...o2.out])].sort((a, b) => a - b);
+      if (outs.length) add({ k: 'warn', s: 0, lv: 'none', text: `${outs.map(k => `第${Rs[k] ? S.rounds.indexOf(Rs[k]) + 1 : '?'}回`).join('・')}は${o1.out.length && o2.out.length ? '舌の高さ・前後' : o1.out.length ? '舌の高さ' : '舌の前後'}がほかの回と大きく違うので除いた（測り間違いの可能性）` });
+      if (n >= MIN_ROUNDS && !c.dvSp && !c.dvSg && (j1.lv === 'few' || j2.lv === 'few')) add({ k: 'warn', s: 0, lv: 'none', text: `${j1.lv === 'few' ? '舌の高さ' : '舌の前後'}は測れた回が少ないので判定しない` });
+      if (sg.some(y => isFinite(y.f0) && isFinite(y.F1) && y.f0 > y.F1 * 0.9)) add({ k: 'warn', s: 0, lv: 'none', text: '高い音なので舌の位置は参考値' });
+    }
+    if (n < MIN_ROUNDS) c.few = true;
+    return c;
+  });
+  return { refs, C };
+}
+const viewAll = () => S.view === 'all' && usedRounds().length >= 2;
+function noteText(i, notes) {
+  if (S.edits[i] != null) return S.edits[i];
+  if (viewAll() && S.cons && S.cons.C[i].few) return `判定にはあと${MIN_ROUNDS - S.cons.C[i].n}回`;
+  return notes[i].slice().sort((a, b) => (b.lv === 'var' ? -1 : b.s) - (a.lv === 'var' ? -1 : a.s)).map(n => n.text + (n.lv === 'tmp' ? '（暫定）' : '')).join(' / ');
+}
+function howText(i, notes) {
+  if (S.how[i] != null) return S.how[i];
+  const seen = new Set();
+  return notes[i].filter(n => n.how && n.lv !== 'var' && n.lv !== 'weak').sort((a, b) => b.s - a.s).slice(0, 2).map(n => n.how).filter(h => !seen.has(h) && seen.add(h)).join('。');
+}
+const fmtMs = (s) => s >= 1 ? s.toFixed(2) + 's' : Math.round(s * 1000) + 'ms';
+
+// 表に出す長さ・声（まとめなら中央値・多数決、1回なら表示中の回）
+function rowVals(i) {
+  if (viewAll()) { const c = S.cons.C[i]; return { dSp: c.durSp, dSg: c.durSg, vSp: c.dvSp, vSg: c.dvSg }; }
+  const sp = S.takes.speak.ms[i], sg = S.takes.sing.ms[i];
+  return { dSp: sp.dur, dSg: sg.dur, vSp: sp.devoiced, vSg: sg.devoiced };
+}
+const lvBadge = (lv) => LV[lv] ? `<span class="lv ${lv}">${LV[lv]}</span>` : '';
+function renderCompare() {
+  const all = viewAll(), ok = all || ready();
+  $('mAll').classList.toggle('on', all); $('mOne').classList.toggle('on', !all);
+  $('mAll').disabled = usedRounds().length < 2;
+  const nU = usedRounds().length;
+  $('modeNote').textContent = all ? `${nU}回分の中央値。全部の回で同じ向きに変わった音だけを「確定（${NEED_ROUNDS}回以上）／暫定」として出します` : nU < 2 ? '2回以上録ると「全部の回のまとめ」が使えます' : `第${S.cur + 1}回だけの結果（1回だけでは、たまたまの変化も混ざります）`;
+  $('cmpWrap').style.display = ok ? '' : 'none';
+  $('cmpStatus').style.display = ok ? 'none' : '';
+  $('vBtn').disabled = !ready();
+  if (!ok) return;
+  if (all) { S.cons = consensus(); S.refs = S.cons.refs; S.notes = S.cons.C.map(c => c.notes); }
+  else { S.cons = null; const { refs, notes } = autoNotes(); S.refs = refs; S.notes = notes; }
+  const notes = S.notes;
+  if (S.sel < 0 || S.sel >= S.moras.length) { const h = pickHighlights(1); S.sel = h.length ? h[0] : 0; }
+  const tb = $('cmpTable');
+  tb.innerHTML = '<tr><th>音</th><th><span class="sp">話</span>→<span class="sg">歌</span></th><th>声</th>' + (all ? '<th>判定</th>' : '') + '<th>気づき／<span style="color:#ffd59a">やり方</span></th></tr>';
+  const esc = (t) => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  S.moras.forEach((m, i) => {
+    const tr = document.createElement('tr');
+    if (i === S.sel) tr.className = 'sel';
+    const v = (x) => x ? '<span style="color:var(--warn)">息</span>' : '声';
+    const nt = noteText(i, notes), hw = howText(i, notes), r = rowVals(i);
+    tr.innerHTML = `<td class="k">${m.kana}</td>
+      <td><span class="sp">${fmtMs(r.dSp)}</span>→<span class="sg">${fmtMs(r.dSg)}</span></td>
+      <td>${v(r.vSp)}→${v(r.vSg)}</td>` + (all ? `<td>${lvBadge(S.cons.C[i].lv)}</td>` : '') + `
+      <td class="nt" title="${esc(nt + (hw ? ' → ' + hw : ''))}">${esc(nt)}${hw ? ' <b>→ ' + esc(hw) + '</b>' : ''}</td>`;
+    tr.onclick = () => select(i, true);
+    tb.appendChild(tr);
+  });
+  renderDetail();
+  drawTongueCanvas();
+}
+$('mAll').onclick = () => { S.view = 'all'; renderCompare(); };
+$('mOne').onclick = () => { S.view = 'one'; renderCompare(); };
+// 回ごとの値（まとめのとき）：どの回でどう変わったかを並べる
+function roundsLine(i) {
+  if (!viewAll()) return '';
+  const c = S.cons.C[i], m = S.moras[i];
+  const L = [];
+  const ch = (q) => c.sp.map((x, k) => { const y = c.sg[k]; if (!(x && y && !x.devoiced && !y.devoiced && isFinite(x['F' + q]) && isFinite(y['F' + q]) && AN.reliable(x, q) && AN.reliable(y, q))) return '×'; const t = pct(Math.log(y['F' + q] / x['F' + q])); return ((q === 1 ? c.out1 : c.out2) || []).includes(k) ? `(${t}除外)` : t; }).join(' ');
+  if ('aiueo'.includes(m.vowel) && !m.alt) { L.push(`舌の高さ（F1）${ch(1)}%`); L.push(`前後（F2）${ch(2)}%`); }
+  L.push('長さ ' + c.sp.map((x, k) => (c.sg[k].dur / x.dur).toFixed(1)).join(' ') + '倍');
+  return `回ごと（${c.n}回・×＝測れなかった）：` + L.join('　');
+}
+function renderDetail() {
+  const i = S.sel; if (i < 0 || !S.notes) return;
+  const m = S.moras[i], r = rowVals(i);
+  $('dKana').innerHTML = `${m.kana}<small>${m.roma}</small>`;
+  const v = (x) => x ? '息' : '声';
+  $('dMeta').textContent = `${i + 1}/${S.moras.length}　長さ ${fmtMs(r.dSp)}→${fmtMs(r.dSg)}　${v(r.vSp)}→${v(r.vSg)}` + (viewAll() ? `　${LV[S.cons.C[i].lv] || ''}` : '');
+  $('dRounds').textContent = roundsLine(i);
+  const dn = $('dNote'), dh = $('dHow');
+  if (document.activeElement !== dn) dn.value = noteText(i, S.notes);
+  if (document.activeElement !== dh) dh.value = howText(i, S.notes);
+  autoGrow(dn); autoGrow(dh);
+}
+function updateRow(i) {
+  const tr = $('cmpTable').querySelectorAll('tr')[i + 1]; if (!tr) return;
+  const td = tr.querySelector('td.nt'); const nt = noteText(i, S.notes), hw = howText(i, S.notes);
+  td.textContent = nt;
+  if (hw) { const b = document.createElement('b'); b.textContent = ' → ' + hw; td.appendChild(b); }
+}
+// 書いた文章が全部見えるよう、気づき／やり方の欄は中身に合わせて高さを変える
+function autoGrow(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; }
+$('dNote').oninput = () => { autoGrow($('dNote')); if (S.sel >= 0) { S.edits[S.sel] = $('dNote').value; updateRow(S.sel); } };
+$('dHow').oninput = () => { autoGrow($('dHow')); if (S.sel >= 0) { S.how[S.sel] = $('dHow').value; updateRow(S.sel); } };
+$('dPlaySp').onclick = () => { const i = S.sel, T = S.takes.speak; if (i >= 0 && T.bounds) play(T, T.bounds[i], T.bounds[i + 1]); };
+$('dPlaySg').onclick = () => { const i = S.sel, T = S.takes.sing; if (i >= 0 && T.bounds) play(T, T.bounds[i], T.bounds[i + 1]); };
+$('dPrev').onclick = () => select(Math.max(0, S.sel - 1), true);
+$('dNext').onclick = () => select(Math.min(S.moras.length - 1, S.sel + 1), true);
+document.addEventListener('keydown', (e) => {
+  if ($('cmpWrap').style.display === 'none') return;
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (['TEXTAREA', 'INPUT', 'SELECT'].includes(tag)) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const r = $('cmpWrap').getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return; // 比べる欄が画面にないときは普通にスクロール
+    e.preventDefault();
+    select(Math.max(0, Math.min(S.moras.length - 1, S.sel + (e.key === 'ArrowDown' ? 1 : -1))), true);
+  }
+});
+function select(i, scrollRow) {
+  S.sel = i;
+  const rows = [...$('cmpTable').querySelectorAll('tr')];
+  rows.forEach((tr, k) => tr.classList.toggle('sel', k - 1 === i));
+  if (scrollRow && rows[i + 1]) rows[i + 1].scrollIntoView({ block: 'nearest' });
+  renderDetail();
+  drawTongueCanvas(); drawTake(S.takes.speak); drawTake(S.takes.sing);
+}
+// 舌の位置図（共通描画：画面と動画）
+const TM = { f2max: 2700, f2min: 650, f1min: 220, f1max: 950 };
+function tongueXY(F1, F2, x, y, w, h) {
+  const px = (Math.log(TM.f2max) - Math.log(F2)) / (Math.log(TM.f2max) - Math.log(TM.f2min));
+  const py = (Math.log(F1) - Math.log(TM.f1min)) / (Math.log(TM.f1max) - Math.log(TM.f1min));
+  return [x + Math.max(0, Math.min(1, px)) * w, y + Math.max(0, Math.min(1, py)) * h];
+}
+function drawTongue(g, x, y, w, h, o) {
+  const s = o.scale || 1;
+  g.save();
+  g.fillStyle = '#0d0f13'; g.fillRect(x, y, w, h);
+  const padL = 54 * s, padR = 30 * s, padT = 40 * s, padB = 26 * s;
+  const ix = x + padL, iy = y + padT, iw = w - padL - padR, ih = h - padT - padB;
+  // 口の断面（透かし）：選んだ音・動いている点に合わせて舌の形を変える
+  const humps = [];
+  for (const p of o.pairs || []) if (p.sel && p.sp && p.sg) {
+    const a = tongueXY(p.sp[0], p.sp[1], ix, iy, iw, ih), b = tongueXY(p.sg[0], p.sg[1], ix, iy, iw, ih);
+    const t = p.prog == null ? 1 : p.prog;
+    humps.push({ x: a[0], y: a[1], color: COL.speak }, { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, color: COL.sing });
+  }
+  for (const d of o.live || []) if (d.cur) { const [px, py] = tongueXY(d.cur[0], d.cur[1], ix, iy, iw, ih); humps.push({ x: px, y: py, color: d.color }); }
+  if (!humps.length) humps.push({ x: ix + iw * 0.5, y: iy + ih * 0.45, color: '#ff8fa8', neutral: true });
+  drawAnatomy(g, x, y, w, h, ix, iy, iw, ih, s, humps);
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1 * s; g.setLineDash([4 * s, 4 * s]); g.strokeRect(ix, iy, iw, ih); g.setLineDash([]);
+  g.fillStyle = '#7d8592'; g.font = `${12 * s}px sans-serif`;
+  g.textAlign = 'left'; g.fillText('← 前（唇）', ix, y + 15 * s);
+  g.textAlign = 'right'; g.fillText('奥（喉） →', ix + iw, y + 15 * s);
+  g.textAlign = 'left'; g.font = `${10 * s}px sans-serif`; g.fillStyle = '#5c6370';
+  g.fillText('音からの推定', x + 6 * s, y + h - 8 * s);
+  g.textAlign = 'right'; g.fillStyle = '#7d8592'; g.font = `${11 * s}px sans-serif`;
+  g.fillText('舌が高い（口がせまい）', ix + iw, iy - 4 * s);
+  g.fillText('舌が低い（口が開く）', ix + iw, iy + ih + 14 * s);
+  // 母音の目安
+  const refs = o.refs || AN.REF_VOWELS;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const v of 'aiueo') {
+    const [px, py] = tongueXY(refs[v][0], refs[v][1], ix, iy, iw, ih);
+    g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.arc(px, py, 22 * s, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.font = `${16 * s}px sans-serif`; g.fillText(VK[v], px, py);
+  }
+  // ペア（話す→歌う）
+  for (const p of o.pairs || []) {
+    if (!p.sp || !p.sg) continue;
+    const a = tongueXY(p.sp[0], p.sp[1], ix, iy, iw, ih), b = tongueXY(p.sg[0], p.sg[1], ix, iy, iw, ih);
+    const al = p.sel ? 1 : (o.anySel ? 0.18 : 0.55);
+    g.globalAlpha = al * (p.prog == null ? 1 : 1);
+    const t = p.prog == null ? 1 : p.prog;
+    const bx = a[0] + (b[0] - a[0]) * t, by = a[1] + (b[1] - a[1]) * t;
+    g.strokeStyle = '#cfd3da'; g.lineWidth = (p.sel ? 2.2 : 1.2) * s;
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(bx, by); g.stroke();
+    const ang = Math.atan2(by - a[1], bx - a[0]), L = Math.hypot(bx - a[0], by - a[1]);
+    if (L > 8 * s) { g.fillStyle = '#cfd3da'; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 9 * s * Math.cos(ang - .45), by - 9 * s * Math.sin(ang - .45)); g.lineTo(bx - 9 * s * Math.cos(ang + .45), by - 9 * s * Math.sin(ang + .45)); g.fill(); }
+    g.fillStyle = COL.speak; g.beginPath(); g.arc(a[0], a[1], (p.sel ? 6 : 4) * s, 0, 7); g.fill();
+    g.fillStyle = COL.sing; g.beginPath(); g.arc(bx, by, (p.sel ? 6 : 4) * s, 0, 7); g.fill();
+    if (p.sel || !o.anySel) { g.fillStyle = '#fff'; g.font = `${(p.sel ? 15 : 11) * s}px sans-serif`; g.fillText(p.kana, a[0], a[1] - 14 * s); }
+    g.globalAlpha = 1;
+  }
+  // 動いている点（動画用）
+  for (const d of o.live || []) {
+    for (let k = 0; k < d.trail.length; k++) {
+      const [px, py] = tongueXY(d.trail[k][0], d.trail[k][1], ix, iy, iw, ih);
+      g.globalAlpha = (k + 1) / d.trail.length * 0.5; g.fillStyle = d.color; g.beginPath(); g.arc(px, py, 4 * s, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+    if (d.cur) { const [px, py] = tongueXY(d.cur[0], d.cur[1], ix, iy, iw, ih); g.fillStyle = d.color; g.beginPath(); g.arc(px, py, 11 * s, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 * s; g.stroke(); }
+  }
+  g.restore();
+}
+// 口の断面（左向きの横顔）。舌は humps の点を一番高い所として描く
+function drawAnatomy(g, x, y, w, h, ix, iy, iw, ih, s, humps) {
+  g.save();
+  const line = 'rgba(255,255,255,.22)';
+  g.strokeStyle = line; g.lineWidth = 2 * s; g.lineCap = 'round';
+  const pal = iy - 9 * s;                   // 上あごの高さ（高い母音のすぐ上）
+  const fx = ix - 12 * s;                    // 前歯の位置
+  const wall = Math.min(x + w - 6 * s, ix + iw + 18 * s); // 喉の奥の壁
+  // 上唇・下唇
+  g.beginPath(); g.moveTo(fx - 4 * s, iy - 24 * s); g.quadraticCurveTo(fx - 22 * s, iy - 8 * s, fx - 16 * s, iy + ih * 0.16); g.stroke();
+  g.beginPath(); g.moveTo(fx - 16 * s, iy + ih * 0.5); g.quadraticCurveTo(fx - 24 * s, iy + ih * 0.66, fx - 6 * s, iy + ih * 0.82); g.stroke();
+  // 前歯（上・下）
+  g.fillStyle = 'rgba(255,255,255,.28)';
+  g.beginPath(); g.moveTo(fx - 3 * s, pal + 4 * s); g.lineTo(fx + 4 * s, pal + 4 * s); g.lineTo(fx + 1 * s, iy + ih * 0.2); g.lineTo(fx - 6 * s, iy + ih * 0.2); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(fx - 6 * s, iy + ih * 0.3); g.lineTo(fx + 1 * s, iy + ih * 0.3); g.lineTo(fx + 3 * s, iy + ih * 0.52); g.lineTo(fx - 4 * s, iy + ih * 0.52); g.closePath(); g.fill();
+  // 歯ぐき → 硬口蓋 → 軟口蓋（のどちんこ）
+  g.beginPath(); g.moveTo(fx + 4 * s, pal + 4 * s);
+  g.quadraticCurveTo(ix + iw * 0.08, pal - 8 * s, ix + iw * 0.3, pal - 10 * s);
+  g.quadraticCurveTo(ix + iw * 0.55, pal - 12 * s, ix + iw * 0.68, pal - 6 * s);
+  g.quadraticCurveTo(ix + iw * 0.8, pal, ix + iw * 0.86, iy + ih * 0.12);
+  g.stroke();
+  g.fillStyle = '#7d8592'; g.font = `${9 * s}px sans-serif`; g.textAlign = 'center';
+  g.fillText('上あご', ix + iw * 0.35, pal - 14 * s);
+  // 喉の奥の壁
+  g.beginPath(); g.moveTo(ix + iw * 0.9, pal - 10 * s); g.quadraticCurveTo(wall, pal - 6 * s, wall, iy + ih * 0.3); g.lineTo(wall, y + h); g.stroke();
+  // 舌（選んだ音ごと）
+  for (const hp of humps) {
+    const tipX = fx + 7 * s, tipY = iy + ih * 0.5;
+    const backX = wall - 9 * s;
+    g.beginPath();
+    g.moveTo(tipX, tipY + 10 * s);
+    g.quadraticCurveTo(tipX - 2 * s, tipY - 4 * s, tipX + 10 * s, tipY - 2 * s);         // 舌先
+    g.bezierCurveTo(tipX + (hp.x - tipX) * 0.45, tipY - 2 * s, hp.x - iw * 0.2, hp.y, hp.x, hp.y); // 舌の前側 → 一番高い所
+    g.bezierCurveTo(hp.x + iw * 0.22, hp.y, backX, hp.y + ih * 0.1, backX, Math.max(hp.y + ih * 0.35, iy + ih * 0.7)); // 舌の奥（舌根）
+    g.lineTo(backX, y + h);
+    g.moveTo(tipX, tipY + 10 * s);
+    g.quadraticCurveTo(tipX + 8 * s, iy + ih * 0.85, tipX + 30 * s, y + h);               // 舌の裏
+    g.globalAlpha = hp.neutral ? 0.4 : 0.55; g.strokeStyle = hp.neutral ? '#ff8fa8' : hp.color; g.lineWidth = 2.5 * s; g.stroke();
+    g.globalAlpha = 1;
+  }
+  if (humps.length && humps[0].neutral) { g.fillStyle = 'rgba(255,143,168,.6)'; g.font = `${10 * s}px sans-serif`; g.fillText('舌', ix + iw * 0.55, iy + ih * 0.8); }
+  g.restore();
+}
+// 舌の位置図に描く点：まとめなら測れた回の中央値、1回なら表示中の回。伸ばす音・測定がぶれた音は描かない
+function pairs(selOnly, oneOnly) {
+  if (viewAll() && !oneOnly && S.cons) return S.moras.map((m, i) => {
+    const c = S.cons.C[i];
+    return c.spF && c.sgF && [...c.spF, ...c.sgF].every(isFinite) ? { sp: c.spF, sg: c.sgF, kana: m.kana, sel: i === S.sel, i } : null;
+  }).filter(p => p && (!selOnly || p.sel));
+  if (!ready()) return [];
+  const sp = S.takes.speak.ms, sg = S.takes.sing.ms;
+  return S.moras.map((m, i) => {
+    const okv = 'aiueo'.includes(m.vowel) && !m.alt;
+    const a = sp[i], b = sg[i];
+    const valid = okv && a && b && isFinite(a.F1) && isFinite(a.F2) && isFinite(b.F1) && isFinite(b.F2) && !a.devoiced && !b.devoiced && AN.reliable(a, 1) && AN.reliable(a, 2) && AN.reliable(b, 1) && AN.reliable(b, 2);
+    return valid ? { sp: [a.F1, a.F2], sg: [b.F1, b.F2], kana: m.kana, sel: i === S.sel, i } : null;
+  }).filter(p => p && (!selOnly || p.sel));
+}
+function drawTongueCanvas() {
+  const cv = $('tongue'); if (!cv.clientWidth || !(ready() || viewAll())) return;
+  const { w, h, dpr } = fitCanvas(cv);
+  const g = cv.getContext('2d');
+  drawTongue(g, 0, 0, w, h, { scale: dpr, refs: S.refs, pairs: pairs(), anySel: S.sel >= 0 });
+}
+new ResizeObserver(() => drawTongueCanvas()).observe($('tongue'));
+
+function refreshAll() {
+  for (const T of Object.values(S.takes)) { remeasure(T); drawTake(T); }
+  renderRounds();
+  renderCompare();
+  renderMimic();
+}
+
+// ---------- 回の操作 ----------
+const anyRec = () => Object.values(S.takes).some(T => T.rec);
+function showRound(i) {
+  if (anyRec()) return;
+  stop();
+  S.cur = Math.max(0, Math.min(S.rounds.length - 1, i));
+  for (const id of ['speak', 'sing']) { const T = S.takes[id]; T.ui.status.textContent = T.an ? `${T.an.duration.toFixed(1)}秒` : ''; }
+  refreshAll();
+}
+function renderRounds() {
+  const box = $('roundChips'); if (!box) return;
+  box.innerHTML = '';
+  S.rounds.forEach((R, i) => {
+    const done = roundDone(R), fl = roundFlags(R), used = roundUsed(R);
+    const d = document.createElement('div');
+    d.className = 'rchip' + (i === S.cur ? ' cur' : '') + (done && !used ? ' off' : '');
+    const st = done ? '' : R.speak.an ? '（歌うがまだ）' : '（未録音）';
+    d.innerHTML = `${done ? `<input type="checkbox" title="この回をまとめに使う" ${used ? 'checked' : ''}>` : ''}第${i + 1}回${st}${fl.length ? ' <span class="w" title="区切りを確認してください">⚠</span>' : ''}`;
+    d.onclick = (e) => { if (e.target.tagName === 'INPUT') return; showRound(i); };
+    const cb = d.querySelector('input');
+    if (cb) cb.onchange = () => { R.includeUser = cb.checked; refreshAll(); };
+    box.appendChild(d);
+  });
+  const n = usedRounds().length, R = curRound();
+  const msg = [];
+  msg.push(`まとめに使う回：${n}回` + (n >= NEED_ROUNDS ? '（判定できます）' : n >= MIN_ROUNDS ? `（暫定の判定。あと${NEED_ROUNDS - n}回で確定）` : `（あと${MIN_ROUNDS - n}回で判定を始めます。目標${NEED_ROUNDS}回）`));
+  S.rounds.forEach((Q, i) => {
+    const fl = roundFlags(Q); if (!fl.length) return;
+    const lab = { speak: '話す', sing: '歌う' };
+    const tail = roundUsed(Q) ? '（チェックを入れたので使っています）' : '　→ まとめから外しています（区切りを直すか、チェックを入れると使えます）';
+    if (fl.length > 4) { msg.push(`⚠ 第${i + 1}回：${fl.length}か所で区切りが合いません。歌詞どおりに録れているか確認してください` + tail); return; }
+    msg.push(`⚠ 第${i + 1}回：` + fl.map(x => `${lab[x.id]}の「${S.moras[x.i].kana}」が${x.why}`).join('、') + tail);
+  });
+  $('roundStatus').innerHTML = msg.map(x => `<div>${x}</div>`).join('');
+  $('rNew').disabled = !roundDone(R) || anyRec();
+  $('rDel').disabled = anyRec() || (S.rounds.length === 1 && !R.speak.an && !R.sing.an);
+  $('rClear').disabled = anyRec();
+  for (const id of ['speak', 'sing']) S.takes[id].ui.rno.textContent = `（第${S.cur + 1}回）`;
+  const nx = S.takes.sing.ui;
+  nx.next.disabled = $('rNew').disabled;
+  nx.nst.textContent = roundDone(R) ? `第${S.cur + 1}回を録り終えました。まとめに使う回：${n}回／目標${NEED_ROUNDS}回` : '「話す」と「歌う」を録ると押せます';
+}
+$('rNew').onclick = () => {
+  if (!roundDone(curRound()) || anyRec()) return;
+  S.rounds.push(newRound());
+  showRound(S.rounds.length - 1);
+  $('take-speak').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('rDel').onclick = () => {
+  if (anyRec()) return;
+  if (!confirm(`第${S.cur + 1}回の録音を消します。よろしいですか？`)) return;
+  S.rounds.splice(S.cur, 1);
+  if (!S.rounds.length) S.rounds.push(newRound());
+  showRound(Math.min(S.cur, S.rounds.length - 1));
+};
+$('rClear').onclick = () => {
+  if (anyRec()) return;
+  if (!confirm('全部の回の「話す」「歌う」を消して、第1回から録り直します。よろしいですか？（歌詞と、手で書いたメモは残ります）')) return;
+  S.rounds = [newRound()];
+  showRound(0);
+  $('take-speak').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('rAdd').onchange = async () => {
+  const files = [...$('rAdd').files];
+  for (const f of files) {
+    try { await loadProject(JSON.parse(await f.text()), true); }
+    catch (e) { alert(`${f.name} を読み込めませんでした：` + e.message); }
+  }
+  $('rAdd').value = '';
+};
+
+// ---------- お手本とくらべる ----------
+const L2 = (a, b) => Math.log(a / b);
+function vecOf(a, b) { // 話す a → 歌う b の変化（対数）。[F1, F2]
+  if (!a || !b || a.devoiced || b.devoiced || ![a.F1, a.F2, b.F1, b.F2].every(isFinite)) return null;
+  if (![1, 2].every(q => AN.reliable(a, q) && AN.reliable(b, q))) return null; // 測定がぶれた音は比べない
+  return [L2(b.F1, a.F1), L2(b.F2, a.F2)];
+}
+function dirWords(v) {
+  if (!v) return '—';
+  const w = [];
+  if (v[0] > 0.13) w.push('舌↓'); else if (v[0] < -0.13) w.push('舌↑');
+  if (v[1] > 0.09) w.push('前へ'); else if (v[1] < -0.09) w.push('奥へ');
+  return w.length ? w.join('・') : 'ほぼそのまま';
+}
+function mimicReady() {
+  const N = S.moras.length, t = S.takes;
+  return N && ['mySpeak', 'myTry'].every(k => t[k] && t[k].ms && t[k].ms.length === N) && (usedRounds().length >= 2 || ready());
+}
+// お手本の変化：2回以上あれば全部の回の中央値（1回だけのたまたまの変化をお手本にしない）
+function mimicRows() {
+  const t = S.takes, C = usedRounds().length >= 2 ? consensus().C : null;
+  return S.moras.map((m, i) => {
+    const ref = C ? (m.alt || !C[i].vec.every(isFinite) ? null : C[i].vec) : vecOf(t.speak.ms[i], t.sing.ms[i]);
+    const me = m.alt ? null : vecOf(t.mySpeak.ms[i], t.myTry.ms[i]);
+    const row = { i, m, ref, me, mark: '', tip: '' };
+    const dvRef = C ? C[i].dvSg : t.sing.ms[i].devoiced, dvMe = t.myTry.ms[i].devoiced;
+    if (dvRef !== dvMe) { row.mark = '△'; row.tip = dvRef ? 'お手本は息だけ。声を出さずに' : 'お手本は声を乗せている'; return row; }
+    if (!ref || !me || !'aiueo'.includes(m.vowel)) { row.mark = dvRef ? '◎' : ''; row.tip = dvRef ? '息だけ（無声化）OK' : ''; return row; }
+    const rn = Math.hypot(ref[0], ref[1]), d = Math.hypot(me[0] - ref[0], me[1] - ref[1]);
+    if (rn < 0.08) row.mark = Math.hypot(me[0], me[1]) < 0.12 ? '◎' : Math.hypot(me[0], me[1]) < 0.2 ? '○' : '△';
+    else row.mark = d < 0.5 * rn ? '◎' : d < rn ? '○' : '△';
+    if (row.mark !== '◎') {
+      const df = [ref[0] - me[0], ref[1] - me[1]], tips = [];
+      if (df[0] > 0.08) tips.push('もう少しあごを下げて'); else if (df[0] < -0.08) tips.push('口を開けすぎ。少し閉じて');
+      if (df[1] > 0.07) tips.push('舌をもう少し前へ'); else if (df[1] < -0.07) tips.push('舌をもう少し奥へ');
+      row.tip = tips.join('、');
+    }
+    return row;
+  });
+}
+function renderMimic() {
+  const ok = mimicReady();
+  $('mimicWrap').style.display = ok ? '' : 'none';
+  $('mimicStatus').style.display = ok ? 'none' : '';
+  if (!ok) return;
+  const rows = mimicRows();
+  const judged = rows.filter(r => r.mark);
+  const sc = judged.length ? Math.round(judged.reduce((a, r) => a + (r.mark === '◎' ? 1 : r.mark === '○' ? 0.6 : 0), 0) / judged.length * 100) : 0;
+  $('mimicScore').innerHTML = `お手本との一致 <b style="color:var(--sg)">${sc}</b> 点 <span class="status">（◎${judged.filter(r => r.mark === '◎').length}・○${judged.filter(r => r.mark === '○').length}・△${judged.filter(r => r.mark === '△').length}）</span>`;
+  const tb = $('mimicTable');
+  tb.innerHTML = '<tr><th>音</th><th>お手本</th><th>あなた</th><th>判定</th><th>ひとこと</th><th></th></tr>';
+  rows.forEach((r) => {
+    const tr = document.createElement('tr');
+    if (r.i === S.msel) tr.className = 'sel';
+    tr.innerHTML = `<td class="k">${r.m.kana}</td><td class="sg">${dirWords(r.ref)}</td><td style="color:#6fd38a">${dirWords(r.me)}</td>
+      <td style="font-size:18px">${r.mark}</td><td>${r.tip}</td>
+      <td style="white-space:nowrap"><button class="mini pg">▶<span class="sg">お手本</span></button> <button class="mini pt">▶<span style="color:#c58cff">自分</span></button></td>`;
+    const T1 = ready() ? S.takes.sing : usedRounds()[0].sing, T2 = S.takes.myTry; // 表示中の回が空なら、まとめに使っている最初の回
+    tr.querySelector('.pg').onclick = (e) => { e.stopPropagation(); S.msel = r.i; play(T1, T1.bounds[r.i], T1.bounds[r.i + 1]); renderMimic(); };
+    tr.querySelector('.pt').onclick = (e) => { e.stopPropagation(); S.msel = r.i; play(T2, T2.bounds[r.i], T2.bounds[r.i + 1]); renderMimic(); };
+    tr.onclick = () => { S.msel = r.i; renderMimic(); };
+    tb.appendChild(tr);
+  });
+  drawMimic(rows);
+}
+function drawMimic(rows) {
+  const cv = $('mimicCv'); if (!cv.clientWidth) return;
+  const { w, h, dpr: s } = fitCanvas(cv);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#0d0f13'; g.fillRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.42, U = 0.5; // U＝対数で端まで
+  g.strokeStyle = '#2c313b'; g.lineWidth = s;
+  g.beginPath(); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke();
+  g.beginPath(); g.arc(cx, cy, R / 2, 0, 7); g.stroke();
+  g.fillStyle = '#7d8592'; g.font = `${11 * s}px sans-serif`; g.textAlign = 'center';
+  g.fillText('舌が上がる', cx, cy - R - 6 * s); g.fillText('舌が下がる（口が開く）', cx, cy + R + 14 * s);
+  g.textAlign = 'left'; g.fillText('前へ', cx - R, cy - 6 * s); g.textAlign = 'right'; g.fillText('奥へ', cx + R, cy - 6 * s);
+  const P = (v) => [cx - v[1] / U * R, cy + v[0] / U * R];
+  const arrow = (v, col, wd, label) => {
+    const [x, y] = P(v); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd * s;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke();
+    const a = Math.atan2(y - cy, x - cx); if (Math.hypot(x - cx, y - cy) > 8 * s) { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 9 * s * Math.cos(a - .45), y - 9 * s * Math.sin(a - .45)); g.lineTo(x - 9 * s * Math.cos(a + .45), y - 9 * s * Math.sin(a + .45)); g.fill(); }
+    if (label) { g.font = `${13 * s}px sans-serif`; g.textAlign = 'center'; g.fillText(label, x, y - 10 * s); }
+  };
+  const sel = S.msel;
+  for (const r of rows) {
+    const on = sel == null || sel < 0 || r.i === sel;
+    g.globalAlpha = on ? 1 : 0.15;
+    if (r.ref) arrow(r.ref, COL.sing, on && sel >= 0 ? 3 : 1.5, on && sel >= 0 ? r.m.kana : '');
+    if (r.me) arrow(r.me, '#6fd38a', on && sel >= 0 ? 3 : 1.5, '');
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = '#5c6370'; g.font = `${10 * s}px sans-serif`; g.textAlign = 'left'; g.fillText('真ん中＝自分の話し声の位置', 6 * s, h - 8 * s);
+}
+new ResizeObserver(() => { if (mimicReady()) drawMimic(mimicRows()); }).observe($('mimicCv'));
+
+$('copyScore').onclick = async () => {
+  const all = viewAll();
+  const lines = [`歌詞：${$('lyric').value || $('reading').value}`, all ? `（${usedRounds().length}回分のまとめ。確定＝全部の回で同じ向き・${NEED_ROUNDS}回以上）` : `（第${S.cur + 1}回だけの結果）`];
+  S.moras.forEach((m, i) => { const t = noteText(i, S.notes), hw = howText(i, S.notes), r = rowVals(i), lv = all ? LV[S.cons.C[i].lv] : ''; lines.push(`${m.kana}（${fmtMs(r.dSp)}→${fmtMs(r.dSg)}）${lv ? '［' + lv + '］' : ''}${t ? '：' + t : ''}${hw ? ' → やり方：' + hw : ''}`); });
+  const txt = lines.join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copyScore').textContent = 'コピーしました'; }
+  catch (e) { prompt('コピーしてください', txt); }
+  setTimeout(() => { $('copyScore').textContent = '歌い方メモをコピー'; }, 1500);
+};
+$('resetNotes').onclick = () => { S.edits = {}; S.how = {}; renderCompare(); };
+
+// ---------- 動画 ----------
+function pickHighlights(k) {
+  const scored = S.moras.map((m, i) => {
+    const ns = S.notes[i].filter(n => n.k !== 'warn' && n.lv !== 'var' && n.lv !== 'weak'); // 回によって違う・わずかな変化は取り上げない
+    const edited = S.edits[i] != null && S.edits[i].trim() !== '';
+    return { i, s: ns.reduce((a, n) => a + n.s, 0) + (edited ? 2 : 0) };
+  }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, k);
+  return scored.map(x => x.i).sort((a, b) => a - b);
+}
+function frameAt(an, t) { return Math.max(0, Math.min(an.n - 1, Math.round((t - an.t[0]) / an.hop))); }
+function moraAt(T, t) { const B = T.bounds; for (let i = 0; i + 1 < B.length; i++) if (t >= B[i] && t < B[i + 1]) return i; return -1; }
+
+function wrapText(g, text, x, y, maxW, lh) {
+  const chars = [...text]; let line = '', lines = [];
+  for (const c of chars) { if (g.measureText(line + c).width > maxW && line) { lines.push(line); line = c; } else line += c; }
+  if (line) lines.push(line);
+  lines.forEach((l, k) => g.fillText(l, x, y + k * lh));
+  return lines.length;
+}
+
+async function exportVideo() {
+  if (!ready()) return;
+  const btn = $('vBtn'), st = $('vStatus');
+  btn.disabled = true;
+  const W = 1080, H = 1920;
+  const cv = $('vCanvas'); cv.style.display = 'block'; $('vOut').style.display = 'none'; $('vDl').style.display = 'none';
+  const g = cv.getContext('2d');
+  const ctx = ac(); await ctx.resume();
+  const dest = ctx.createMediaStreamDestination();
+  const sp = S.takes.speak, sg = S.takes.sing;
+  const title = $('vTitle').value.trim() || $('lyric').value.trim() || $('reading').value.trim();
+  const lyricLine = $('lyric').value.trim() || $('reading').value.trim();
+  const hl = pickHighlights(+$('vCount').value);
+  const rng = (T) => [Math.max(0, T.bounds[0] - 0.25), Math.min(T.buf.duration, T.bounds[T.bounds.length - 1] + 0.3)];
+  const [a0, a1] = rng(sp), [b0, b1] = rng(sg);
+  // タイムライン
+  const tl = []; let t = 0;
+  const push = (type, dur, extra) => { tl.push({ type, t0: t, t1: t + dur, ...extra }); t += dur; };
+  push('intro', 2.0);
+  push('speak', a1 - a0 + 0.3, { off: a0 });
+  push('sing', b1 - b0 + 0.3, { off: b0 });
+  hl.forEach(i => {
+    const ds = sp.bounds[i + 1] - sp.bounds[i], dg = sg.bounds[i + 1] - sg.bounds[i];
+    // 気づき＋根拠 → やり方 → やってみよう → ビフォーアフター
+    const pA = Math.max(3.0, 0.6 + ds + 0.35 + dg + 0.9), pB = pA + 2.8, pC = pB + 3.0, pD = pC + 0.3 + ds + 0.5 + dg + 0.9;
+    push('hl', pD, { i, ds, dg, pA, pB, pC });
+  });
+  push('outro', 2.2);
+  const total = t;
+
+  const mimes = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const mime = mimes.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  if (!mime) { st.textContent = 'このブラウザは動画の書き出しに対応していません（PCのChromeで試してください）'; btn.disabled = false; return; }
+  const stream = cv.captureStream(30);
+  dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+  const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+
+  // 音のスケジュール
+  const T0 = ctx.currentTime + 0.3;
+  const sched = (T, when, off, dur) => { const s = ctx.createBufferSource(); s.buffer = T.buf; s.connect(dest); s.connect(ctx.destination); s.start(T0 + when, off, dur); };
+  for (const seg of tl) {
+    if (seg.type === 'speak') sched(sp, seg.t0, a0, a1 - a0);
+    if (seg.type === 'sing') sched(sg, seg.t0, b0, b1 - b0);
+    if (seg.type === 'hl') {
+      sched(sp, seg.t0 + 0.6, sp.bounds[seg.i], seg.ds); sched(sg, seg.t0 + 0.6 + seg.ds + 0.35, sg.bounds[seg.i], seg.dg);
+      sched(sp, seg.t0 + seg.pC + 0.3, sp.bounds[seg.i], seg.ds); sched(sg, seg.t0 + seg.pC + 0.3 + seg.ds + 0.5, sg.bounds[seg.i], seg.dg);
+    }
+  }
+  const allPairs = pairs();
+  const trail = { speak: [], sing: [] };
+
+  const drawFrame = (now) => {
+    g.fillStyle = '#14161b'; g.fillRect(0, 0, W, H);
+    const seg = tl.find(s => now >= s.t0 && now < s.t1) || tl[tl.length - 1];
+    const lt = now - seg.t0;
+    // ヘッダー
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#fff'; g.font = 'bold 64px sans-serif';
+    wrapText(g, title, W / 2, 150, W - 120, 78);
+    g.fillStyle = '#9aa0ab'; g.font = '36px sans-serif';
+    g.fillText('話すとき → 歌うとき', W / 2, 300);
+    // スペクトログラム帯
+    const showT = seg.type === 'sing' ? sg : sp;
+    const isPlay = seg.type === 'speak' || seg.type === 'sing';
+    const sy = 360, shh = 360;
+    g.fillStyle = '#0d0f13'; g.fillRect(40, sy, W - 80, shh);
+    if (seg.type !== 'intro' && seg.type !== 'outro') {
+      const T = seg.type === 'hl'
+        ? (lt < seg.pA ? (lt < 0.6 + seg.ds + 0.2 ? sp : sg) : lt >= seg.pC ? (lt - seg.pC < 0.3 + seg.ds + 0.25 ? sp : sg) : sg)
+        : showT;
+      const [r0, r1] = T === sp ? [a0, a1] : [b0, b1];
+      const an = T.an, X = (tt) => 40 + (tt - r0) / (r1 - r0) * (W - 80);
+      const f0i = frameAt(an, r0), f1i = frameAt(an, r1);
+      g.drawImage(T.specImg, f0i, 0, Math.max(1, f1i - f0i), T.specImg.height, 40, sy, W - 80, shh);
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(40, sy, W - 80, shh);
+      g.strokeStyle = COL[T.id]; g.lineWidth = 3;
+      T.bounds.forEach(b => { if (b >= r0 && b <= r1) { g.beginPath(); g.moveTo(X(b), sy); g.lineTo(X(b), sy + shh); g.stroke(); } });
+      g.fillStyle = '#fff'; g.font = '34px sans-serif';
+      S.moras.forEach((m, i) => { const c = (T.bounds[i] + T.bounds[i + 1]) / 2; if (c >= r0 && c <= r1) g.fillText(m.kana, X(c), sy + shh - 14); });
+      if (seg.type === 'hl') {
+        const i = seg.i; g.fillStyle = 'rgba(255,255,255,.18)';
+        g.fillRect(X(T.bounds[i]), sy, X(T.bounds[i + 1]) - X(T.bounds[i]), shh);
+      }
+      let ph = null;
+      if (isPlay) ph = seg.off + lt;
+      if (ph != null && ph <= r1) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(ph), sy); g.lineTo(X(ph), sy + shh); g.stroke(); }
+      g.fillStyle = COL[T.id]; g.font = 'bold 34px sans-serif'; g.textAlign = 'left';
+      g.fillText(T === sp ? '● 話す' : '● 歌う', 60, sy + 46); g.textAlign = 'center';
+    }
+    // 舌の位置図
+    const ty = 760, th = 820;
+    const o = { scale: 2.4, refs: S.refs, pairs: [], live: [] };
+    if (seg.type === 'speak' || seg.type === 'sing') {
+      const T = seg.type === 'speak' ? sp : sg, an = T.an, ph = seg.off + lt;
+      const f = frameAt(an, ph);
+      const cur = an.voiced[f] && isFinite(an.F1[f]) && isFinite(an.F2[f]) && ph < T.bounds[T.bounds.length - 1] ? [an.F1[f], an.F2[f]] : null;
+      const tr = trail[T.id];
+      if (cur) { tr.push(cur); if (tr.length > 14) tr.shift(); }
+      if (seg.type === 'sing') o.live.push({ color: COL.speak, trail: trail.speak.slice(-0), cur: null });
+      o.live.push({ color: COL[T.id], trail: tr, cur });
+    } else if (seg.type === 'hl') {
+      const p = allPairs.find(q => q.i === seg.i);
+      const prog = lt >= seg.pA ? 1 : Math.max(0, Math.min(1, (lt - (0.6 + seg.ds + 0.2)) / 0.6));
+      if (p) o.pairs = [{ ...p, sel: true, prog }];
+      o.anySel = true;
+    } else if (seg.type === 'outro') {
+      o.pairs = allPairs.map(p => ({ ...p, sel: hl.includes(p.i) })); o.anySel = true;
+    }
+    drawTongue(g, 40, ty, W - 80, th, o);
+    // 下段：歌詞とテロップ
+    const by = 1640;
+    g.textAlign = 'center';
+    if (seg.type === 'hl') {
+      const i = seg.i, m = S.moras[i];
+      const how = howText(i, S.notes);
+      const phase = lt < seg.pA ? 'A' : lt < seg.pB ? 'B' : lt < seg.pC ? 'C' : 'D';
+      g.fillStyle = '#fff'; g.font = 'bold 60px sans-serif';
+      g.fillText(`「${m.kana}」` + { A: '', B: ' のやり方', C: ' やってみよう', D: ' ビフォー → アフター' }[phase], W / 2, by);
+      if (phase === 'A') {
+        g.fillStyle = '#ffd59a'; g.font = 'bold 46px sans-serif';
+        wrapText(g, noteText(i, S.notes) || '変化をよく聞いてみて', W / 2, by + 80, W - 120, 58);
+        g.fillStyle = '#9aa0ab'; g.font = '30px sans-serif';
+        { const rv = rowVals(i); g.fillText(`話す ${fmtMs(rv.dSp)} → 歌う ${fmtMs(rv.dSg)}` + (viewAll() ? `（${usedRounds().length}回の中央値）` : ""), W / 2, by + 210); }
+      } else if (phase === 'B') {
+        g.fillStyle = '#ffd59a'; g.font = 'bold 50px sans-serif';
+        wrapText(g, how || noteText(i, S.notes) || '', W / 2, by + 84, W - 120, 62);
+      } else if (phase === 'C') {
+        const n = Math.max(1, 3 - Math.floor(lt - seg.pB));
+        g.fillStyle = COL.sing; g.font = 'bold 110px sans-serif'; g.fillText(String(n), W / 2, by + 112);
+        g.fillStyle = '#cfd3da'; g.font = '32px sans-serif';
+        wrapText(g, (how ? how + '。' : '') + '一緒に声に出してみて', W / 2, by + 165, W - 140, 40);
+      } else {
+        const playingSp = lt - seg.pC < 0.3 + seg.ds + 0.25;
+        g.font = 'bold 46px sans-serif';
+        g.fillStyle = playingSp ? COL.speak : '#5c6370'; g.fillText('話すまま', W / 2 - 200, by + 100);
+        g.fillStyle = '#9aa0ab'; g.fillText('→', W / 2, by + 100);
+        g.fillStyle = !playingSp ? COL.sing : '#5c6370'; g.fillText('やり方どおり', W / 2 + 200, by + 100);
+      }
+    } else {
+      const T = seg.type === 'sing' ? sg : sp;
+      const cm = isPlay ? moraAt(T, seg.off + lt) : -1;
+      const fs = Math.min(64, (W - 120) / Math.max(1, S.moras.length) * 1.1);
+      g.font = `bold ${fs}px sans-serif`;
+      const widths = S.moras.map(m => g.measureText(m.kana).width + fs * 0.25);
+      let x = W / 2 - widths.reduce((a, b) => a + b, 0) / 2;
+      S.moras.forEach((m, i) => {
+        g.fillStyle = i === cm ? COL[T.id] : '#cfd3da';
+        g.fillText(m.kana, x + widths[i] / 2, by + 20); x += widths[i];
+      });
+      g.fillStyle = '#9aa0ab'; g.font = '34px sans-serif';
+      const cap = seg.type === 'intro' ? 'まずは普通に話して、次に歌います' : seg.type === 'speak' ? '話すとき' : seg.type === 'sing' ? '歌うとき' : '矢印＝話す→歌うで舌が動いた向き';
+      g.fillText(cap, W / 2, by + 110);
+      if (seg.type === 'intro') { g.fillStyle = '#cfd3da'; g.font = '40px sans-serif'; g.fillText(lyricLine, W / 2, by + 190); }
+    }
+    g.fillStyle = '#5c6370'; g.font = '26px sans-serif'; g.fillText('歌詞の発音マップ', W / 2, H - 40);
+  };
+
+  st.textContent = '書き出し中…';
+  drawFrame(0);
+  rec.start(250);
+  await new Promise((resolve) => {
+    const loop = () => {
+      const now = ctx.currentTime - T0;
+      drawFrame(Math.max(0, now));
+      st.textContent = `書き出し中… ${Math.max(0, Math.min(100, Math.round(now / total * 100)))}%`;
+      if (now >= total) resolve(); else requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+  await new Promise(r => { rec.onstop = r; rec.stop(); });
+  const blob = new Blob(chunks, { type: mime.split(';')[0] });
+  const url = URL.createObjectURL(blob);
+  const v = $('vOut'); v.src = url; v.style.display = 'block'; cv.style.display = 'none';
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  const dl = $('vDl'); dl.href = url; dl.download = `発音マップ_${(lyricLine || 'phrase').slice(0, 12)}.${ext}`; dl.style.display = '';
+  st.textContent = `できました（${ext.toUpperCase()}、${total.toFixed(1)}秒）` + (!mime.includes('avc1') ? '。スマホやSNSで再生できなければ、MP4（H.264）に変換してください' : '');
+  btn.disabled = false;
+}
+$('vBtn').onclick = () => exportVideo().catch(e => { $('vStatus').textContent = 'エラー：' + e.message; $('vBtn').disabled = false; });
+
+// ---------- 保存 ----------
+function f32ToB64(x) {
+  const i16 = new Int16Array(x.length);
+  for (let i = 0; i < x.length; i++) i16[i] = Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767)));
+  const u8 = new Uint8Array(i16.buffer); let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64ToF32(b) {
+  const s = atob(b), u8 = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+  const i16 = new Int16Array(u8.buffer), x = new Float32Array(i16.length);
+  for (let i = 0; i < i16.length; i++) x[i] = i16[i] / 32767;
+  return x;
+}
+// ALG：区切り方の版。これより古いファイルの区切りは、読み込むときに今の方法で付け直す
+const ALG = 4;
+const takeJSON = (T) => ({ pcm16k: f32ToB64(T.x16), bounds: T.bounds ? Array.from(T.bounds) : null, onsets: T.onsets || null, manual: !!T.manual });
+$('saveBtn').onclick = () => {
+  const data = { app: 'lyric-map', v: 3, alg: ALG, lyric: $('lyric').value, reading: $('reading').value, title: $('vTitle').value, edits: S.edits, how: S.how, side: S.side, cur: S.cur, rounds: [], takes: {} };
+  for (const R of S.rounds) {
+    if (!R.speak.x16 && !R.sing.x16) continue;
+    const r = { includeUser: R.includeUser, at: R.at };
+    for (const id of ['speak', 'sing']) if (R[id].x16) r[id] = takeJSON(R[id]);
+    data.rounds.push(r);
+  }
+  for (const id of ['mySpeak', 'myTry']) { const T = S.takes[id]; if (T.x16) data.takes[id] = takeJSON(T); }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  a.download = `発音マップ_${($('lyric').value || $('reading').value || 'project').slice(0, 12)}_${data.rounds.length}回.json`;
+  a.click();
+};
+// 録音データを解析して区切る（画面に出ていない回のデータにも使う）
+function prepTake(T, td, alg) {
+  const x = b64ToF32(td.pcm16k);
+  T.x16 = x; T.buf = bufFrom16k(x); T.model = null;
+  T.an = AN.analyze(x); T.specImg = makeSpecImage(T.an);
+  // 手で直した区切りは、区切り方の版が古くても残す
+  const keep = (alg >= ALG || td.manual) && td.bounds && td.bounds.length === S.moras.length + 1;
+  if (keep) { T.bounds = td.bounds; T.onsets = td.onsets || null; T.manual = !!td.manual; remeasure(T); }
+  else { T.bounds = null; T.onsets = null; autoSegment(T, false); }
+}
+// append=true：今の回に追加する（同じ読みのファイルだけ）。v2 以前のファイルは 1回分として読む
+async function loadProject(d, append = false) {
+  const rounds = d.rounds ? d.rounds : [{ speak: d.takes && d.takes.speak, sing: d.takes && d.takes.sing }];
+  const alg = d.alg || 0;
+  if (append) {
+    const same = (a, b) => KANA.toMora(a).map(m => m.kana).join('') === KANA.toMora(b).map(m => m.kana).join('');
+    if (!same(d.reading || '', $('reading').value)) { alert(`読みが違うので追加できません（このファイル：${d.reading}）`); return; }
+  } else {
+    stop();
+    $('lyric').value = d.lyric || ''; $('reading').value = d.reading || ''; $('vTitle').value = d.title || '';
+    S.rounds = [newRound()]; S.cur = 0;
+    setReading();
+    S.rounds = [];
+  }
+  // 今の回が空なら、そこに入れる
+  if (append && S.rounds.length && !S.rounds[S.rounds.length - 1].speak.x16 && !S.rounds[S.rounds.length - 1].sing.x16) S.rounds.pop();
+  const st = $('roundStatus');
+  for (let k = 0; k < rounds.length; k++) {
+    const r = rounds[k]; if (!r || (!r.speak && !r.sing)) continue;
+    st.textContent = `読み込み中… ${k + 1}/${rounds.length}回目`;
+    await new Promise(res => setTimeout(res, 20));
+    const R = newRound(); R.includeUser = r.includeUser ?? null; R.at = r.at || Date.now();
+    for (const id of ['speak', 'sing']) if (r[id]) prepTake(R[id], r[id], alg); // 話す→歌うの順（歌うは話すの型で区切る）
+    S.rounds.push(R);
+  }
+  if (!S.rounds.length) S.rounds.push(newRound());
+  if (!append) {
+    for (const id of ['mySpeak', 'myTry']) {
+      const td = d.takes && d.takes[id], T = S.takes[id];
+      if (!td) continue;
+      const x = b64ToF32(td.pcm16k);
+      T.bounds = alg >= ALG ? td.bounds : null; T.onsets = alg >= ALG ? td.onsets : null;
+      await loadBuffer(T, bufFrom16k(x), x);
+    }
+    S.edits = d.edits || {}; S.how = d.how || {}; S.side = d.side || {};
+  }
+  S.cur = append ? S.rounds.length - 1 : Math.min(d.cur ?? S.rounds.length - 1, S.rounds.length - 1);
+  showRound(S.cur);
+}
+$('loadFile').onchange = async () => {
+  const f = $('loadFile').files[0]; if (!f) return;
+  try { await loadProject(JSON.parse(await f.text())); }
+  catch (e) { alert('読み込めませんでした：' + e.message); }
+  $('loadFile').value = '';
+};
+// ?p=プロジェクトのURL で開いたら自動で読み込む（GitHub Pages で共有する用）
+(async () => {
+  const u = new URLSearchParams(location.search).get('p');
+  if (!u) return;
+  try { const r = await fetch(u); await loadProject(await r.json()); }
+  catch (e) { alert('お手本を読み込めませんでした：' + e.message); }
+})();
+
+// ---------- デモ ----------
+$('demoBtn').onclick = async () => {
+  stop();
+  $('lyric').value = DEMO.lyric; $('reading').value = DEMO.reading;
+  S.rounds = [newRound()]; S.cur = 0;
+  setReading();
+  for (const [k, fn] of [['speak', DEMO.speak], ['sing', DEMO.sing]]) {
+    const x = fn(); const T = S.takes[k]; T.bounds = null;
+    await loadBuffer(T, bufFrom16k(x), x);
+  }
+};
+
+// ---------- 起動 ----------
+makeTake('speak', 2, '話す', 'ふだんの話し方で、歌詞を読み上げる');
+makeTake('sing', 3, '歌う', '同じ歌詞を歌う（伴奏なし・イヤホン推奨）');
+makeTake('mySpeak', 'A', '自分で話す', 'お手本と同じ歌詞を、ふだんの話し方で読む');
+makeTake('myTry', 'B', 'まねして歌う', '「やり方」を見ながら、お手本をまねして歌う');
+setReading();
+window.__LM = S;
+})();
+
+</script>
+</body>
+</html>
