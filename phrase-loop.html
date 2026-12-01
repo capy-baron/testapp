@@ -296,7 +296,7 @@ function analyze(ref, user, tol, fold) {
 let ctx = null, song = null, mono = null, A = 0, B = 4, ref = null, view = null;
 let micStream = null, micSrc = null, analyser = null, recNode = null, micOn = false, tunerOn = false;
 const rec = { on: false, chunks: [] };
-let sched = [], take = null, takes = [], droneNodes = null, selTake = -1, playing = [];
+let sched = [], take = null, takes = [], droneNodes = null, selTake = -1, playing = [], takeRef = null;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('pl_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('pl_' + k, JSON.stringify(v)); } catch (e) {} }
@@ -458,7 +458,24 @@ function drawWave() {
 }
 
 let anaTimer = 0;
+// テイクのお手本は、録ったときの曲と区間でしか使えない。変わったら外す
+function dropStaleTakeRef() {
+  if (!takeRef || (takeRef.song === song && Math.abs(takeRef.A - A) < 0.006 && Math.abs(takeRef.B - B) < 0.006)) return;
+  takeRef = null;
+  const opt = $('refMode').querySelector('option[value=take]'); opt.disabled = true; opt.textContent = '自分のテイク';
+  if ($('refMode').value !== 'take') return;
+  ref = null; view = null; draw();
+  $('refMode').value = song ? 'audio' : 'notes'; $('notesBox').hidden = !!song;
+  setState('曲か区間が変わったので、テイクのお手本は外した');
+}
+function applyTakeRef() {
+  clearTimeout(anaTimer);
+  ref = takeRef.ref; A = takeRef.A; B = takeRef.B; syncAB(); drawWave();
+  $('anaStatus').textContent = `お手本：${takeRef.no}テイク目の自分の歌。ここからのテイクはこれと比べる`;
+  view = { user: null, live: [], uOn: [] }; draw();
+}
 function scheduleAnalyze() {
+  dropStaleTakeRef();
   const mode = $('refMode').value;
   if (mode === 'notes') { refFromNotes(); return; }
   if (mode === 'take') return;
@@ -665,7 +682,7 @@ function finishTake(done) {
     const seg = new Float32Array(len); seg.set(all.subarray(Math.max(0, s), Math.min(all.length, s + len)));
     const user = pitchTrack(downsample(seg, S), ref.n);
     const res = analyze(ref, user, tol, fold);
-    takes.push({ no: takes.length + 1, rep: k + 1, user, res, audio: seg, A, L: take.L, sr: S });
+    takes.push({ no: takes.length + 1, rep: k + 1, user, res, audio: seg, A, L: take.L, sr: S, song });
   }
   if (takes.length > 30) takes.splice(0, takes.length - 30);
   setState(done ? `${done}回分を記録` : '記録なし（1回目の途中で停止）');
@@ -713,14 +730,15 @@ $('hist').addEventListener('click', e => {
 });
 function useTakeAsRef(i) {
   const t = takes[i]; if (!t) return;
+  if (t.song !== song) { setState('別の曲で録ったテイクは、お手本にできない'); return; }
   const midi = Float32Array.from(t.user.midi), v = Array.from(midi).filter(x => !isNaN(x));
   if (v.length < 15) { setState('このテイクは声が少なくてお手本にできない'); return; }
-  ref = { midi, n: midi.length, on: onsets(midi), L: t.L, lo: Math.floor(Math.min(...v)) - 2, hi: Math.ceil(Math.max(...v)) + 2 };
-  if (ref.hi - ref.lo < 12) { const c = (ref.lo + ref.hi) / 2; ref.lo = Math.floor(c - 6); ref.hi = Math.ceil(c + 6); }
+  const r = { midi, n: midi.length, on: onsets(midi), L: t.L, lo: Math.floor(Math.min(...v)) - 2, hi: Math.ceil(Math.max(...v)) + 2 };
+  if (r.hi - r.lo < 12) { const c = (r.lo + r.hi) / 2; r.lo = Math.floor(c - 6); r.hi = Math.ceil(c + 6); }
+  takeRef = { ref: r, no: t.no, song: t.song, A: t.A, B: t.A + t.L };
   const opt = $('refMode').querySelector('option[value=take]'); opt.disabled = false; opt.textContent = `自分のテイク（${t.no}テイク目）`;
   $('refMode').value = 'take'; $('notesBox').hidden = true;
-  $('anaStatus').textContent = `お手本：${t.no}テイク目の自分の歌。ここからのテイクはこれと比べる`;
-  view = { user: null, live: [], uOn: [] }; draw(); setState(`${t.no}テイク目をお手本にした`);
+  applyTakeRef(); setState(`${t.no}テイク目をお手本にした`);
 }
 function playTake(i, withRef) {
   const t = takes[i]; if (!t) return; ensureCtx(); stopAll();
@@ -735,6 +753,7 @@ $('refMode').addEventListener('change', () => {
   $('notesBox').hidden = m !== 'notes';
   if (m === 'audio') { if (song) scheduleAnalyze(); else { ref = null; $('anaStatus').textContent = ''; draw(); } }
   if (m === 'notes') refFromNotes();
+  if (m === 'take' && takeRef) applyTakeRef();
 });
 $('notes').addEventListener('input', () => store.set('notes', $('notes').value));
 $('applyNotes').addEventListener('click', refFromNotes);
