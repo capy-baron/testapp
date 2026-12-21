@@ -42,7 +42,11 @@ td button{min-height:40px;padding:4px 8px;font-size:13px}
 #run{position:fixed;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
 th{white-space:nowrap}
 #rT{font-size:92px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-#rV{font-weight:700;min-height:1.7em;margin-bottom:32px}
+#rV{font-weight:700;min-height:1.7em;margin-bottom:16px}
+#rG{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:360px;margin-bottom:12px}
+#rG div{border:1.5px solid var(--line);border-radius:8px;padding:12px 4px}#rG .on{border-color:var(--voice);box-shadow:inset 0 0 0 1px var(--voice)}
+#rG b{display:block;font-size:40px;line-height:1.2;font-variant-numeric:tabular-nums}#rG span{font-size:14px;color:var(--sub)}
+#rN{min-height:3.4em;margin-bottom:20px}
 #run button{max-width:360px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .two h2{margin:24px 0 4px;font-size:16px}
@@ -51,7 +55,7 @@ th{white-space:nowrap}
 </style></head><body>
 <main><h1>リップロール記録</h1><section id="pHome"></section><section id="pResult" hidden></section><section id="pHist" hidden></section></main>
 <nav aria-label="画面の切り替え"><button data-p="Home">録る</button><button data-p="Hist">記録</button></nav>
-<div id="run" hidden><div id="rT">0:00</div><div id="rV" role="status"></div><button class="go" id="rE">終わる</button><div class="btns"><button id="rC">やめて消す</button></div></div>
+<div id="run" hidden><div id="rT">0:00</div><div id="rV"></div><div id="rG"><div id="gL" class="on"><b>0/5</b><span>ロングトーン</span></div><div id="gR"><b>0/7</b><span>連続上昇</span></div></div><div id="rN" role="status"></div><button class="go" id="rE">終わる</button><div class="btns"><button id="rC">やめて消す</button></div></div>
 <script id="core">
 /* ===== 解析（画面に依存しない部分） ===== */
 const HOP=0.01,STEP=0.02;
@@ -232,7 +236,11 @@ async function start(){
   function end(note){if(!close())return;const w=m.an.wav();finish(F,Date.now(),w,note)}
   R.end=end;$('#rE').onclick=()=>end();$('#rC').onclick=()=>{if(close())show('Home')};
   R.iv=setInterval(()=>{const l=F[F.length-1],s=Math.floor(l?l.t:0);$('#rT').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
-    const v=F.slice(-10).filter(f=>ok(f.m)&&f.lv>-48).length>5?'声が入っています':'';if($('#rV').textContent!==v)$('#rV').textContent=v},100);
+    const v=F.slice(-10).filter(f=>ok(f.m)&&f.lv>-48).length>5?'声が入っています':'';if($('#rV').textContent!==v)$('#rV').textContent=v;
+    if(++R.k%5)return;const A=analyze(pack(F)),nl=A.n5,nb=A.burst.length,lt=A.longs[A.longs.length-1];
+    $('#gL b').textContent=`${nl}/5`;$('#gR b').textContent=`${Math.min(nb,7)}/7`;$('#gL').className=nl<5?'on':'';$('#gR').className=nl>=5&&nb<7?'on':'';
+    const n=nl<5?(nl&&lt?`${nl}本目：${jpName(lt.m)} ${lt.hold.toFixed(1)}秒`:'揺れ始める手前まで伸ばします')+'<br><span class="sub">2秒以上保つと1本と数えます</span>':nb<7?'次は1息で7回、急上昇します':'比べる分は終わりです。あとは自由に。';
+    if($('#rN').innerHTML!==n)$('#rN').innerHTML=n},100);R.k=0;
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur)cur.end('画面を離れたので、そこまでを記録しました。')});
 async function load(file){
