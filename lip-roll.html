@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>リップロール記録</title><style>
+:root{color-scheme:light dark;--bg:#e8eef3;--ink:#15222f;--sub:#4c5f70;--line:#c3d0da;--soft:#d6e1e9;--voice:#1d6bb3;--lost:#bf4f12;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#14202b;--ink:#e9f0f5;--sub:#a3b5c4;--line:#34475a;--soft:#213140;--voice:#4f9be0;--lost:#df7a35;--on:#0b1620}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:460px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 20px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:17px;margin:0 0 20px;font-weight:700}
+h2{font-size:18px;margin:32px 0 8px;line-height:1.5}
+p{margin:0 0 12px}
+.sub{color:var(--sub);font-size:14px}
+button{font:inherit;color:inherit;min-height:48px;padding:8px 16px;border:1.5px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+button.go{background:var(--voice);border-color:var(--voice);color:var(--on);font-weight:700;font-size:18px;width:100%;min-height:60px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--voice);outline-offset:2px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:153px;border:0;border-radius:0;border-top:3px solid transparent;min-height:56px;color:var(--sub)}
+nav button[aria-current=page]{color:var(--ink);font-weight:700;border-top-color:var(--voice)}
+.note{font-size:44px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.note small{font-size:17px;font-weight:400;color:var(--sub);margin-left:8px}
+label.row{margin-bottom:12px;line-height:1.5;display:flex;gap:12px;align-items:center;min-height:48px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--voice);flex:none}
+input[type=range]{width:100%;height:40px;accent-color:var(--voice)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.msg{border-left:4px solid var(--lost);padding:4px 0 4px 12px;margin:16px 0}
+.msg.ok{border-color:var(--voice)}
+.big{font-size:84px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big small{font-size:30px;letter-spacing:0;margin-left:4px}
+dl{margin:0}
+dl>div{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--sub);font-size:14px;padding-top:2px}dd{margin:0}
+dd small{display:block;color:var(--sub);font-size:13px;line-height:1.5}
+svg{display:block;width:100%;height:auto;font-family:inherit}
+svg text{fill:var(--sub);font-size:12px}
+svg text.v{fill:var(--ink);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px 4px;border-bottom:1px solid var(--line);font-weight:400}
+th{color:var(--sub)}th:first-child,td:first-child{text-align:left}
+td button{min-height:40px;padding:4px 8px;font-size:13px}
+#run{position:fixed;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#rT{font-size:92px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#rV{font-weight:700;min-height:1.7em;margin-bottom:32px}
+#run button{max-width:360px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.two h2{margin:24px 0 4px;font-size:16px}
+.num{font-size:44px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.num small{font-size:17px;margin-left:3px}
+[aria-pressed=true]{border-color:var(--voice);font-weight:700;box-shadow:inset 0 0 0 1px var(--voice)}
+</style></head><body>
+<main><h1>リップロール記録</h1><section id="pHome"></section><section id="pResult" hidden></section><section id="pHist" hidden></section></main>
+<nav aria-label="画面の切り替え"><button data-p="Home">録る</button><button data-p="Hist">記録</button></nav>
+<div id="run" hidden><div id="rT">0:00</div><div id="rV" role="status"></div><button class="go" id="rE">終わる</button><div class="btns"><button id="rC">やめて消す</button></div></div>
+<script id="core">
+/* ===== 解析（画面に依存しない部分） ===== */
+const HOP=0.01,STEP=0.02;
+const CFG={ // すべて仮の値。直すと過去の記録にも反映される（記録には音程の動きそのものを残している）
+  gap:0.3, minSeg:0.6, range:1.5, hold:2, turn:2, quick:0.6, glide:3
+};
+const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const hz=m=>440*Math.pow(2,(m-69)/12);
+const midi=f=>69+12*Math.log2(f/440);
+function noteName(m){m=Math.round(m);return NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1)}
+function jpName(m){m=Math.round(m);const g=Math.floor((m-33)/12),p=['low','mid1','mid2','hi','hihi','hihihi'][g];return (p===undefined?'':p)+NAMES[((m%12)+12)%12]}
+function median(a){a=a.filter(Number.isFinite).sort((x,y)=>x-y);const n=a.length;return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):NaN}
+function sd(a){a=a.filter(Number.isFinite);if(a.length<2)return NaN;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)}
+
+function highpass(fc,fs){ // 2次バターワース
+  const w=2*Math.PI*fc/fs,c=Math.cos(w),al=Math.sin(w)/Math.SQRT2,a0=1+al;
+  const b0=(1+c)/2/a0,b1=-(1+c)/a0,a1=-2*c/a0,a2=(1-al)/a0;let x1=0,x2=0,y1=0,y2=0;
+  return x=>{const y=b0*x+b1*x1+b0*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;return y};
+}
+class Analyzer{ // 生の音 → 10msごとの {t, m:高さ(MIDI), lv:dB, ap:非周期性}
+  constructor(sr,onFrame){
+    this.D=Math.max(1,Math.floor(sr/16000));this.fs=sr/this.D;this.onFrame=onFrame;
+    const n=this.D*16+1,h=[],fc=0.42/this.D;let s=0;
+    for(let i=0;i<n;i++){const k=i-(n-1)/2,v=(k?Math.sin(2*Math.PI*fc*k)/(Math.PI*k):2*fc)*(0.54-0.46*Math.cos(2*Math.PI*i/(n-1)));h.push(v);s+=v}
+    this.h=Float32Array.from(h,v=>v/s);this.z=new Float32Array(n);this.zi=0;this.c=0;
+    this.hp=highpass(60,this.fs);this.hl=highpass(180,this.fs);
+    this.W=512;this.maxL=Math.ceil(this.fs/75);this.minL=Math.floor(this.fs/1300);
+    this.N=this.W+this.maxL+2;this.buf=new Float32Array(1<<15);this.lb=new Float32Array(1<<15);
+    this.n=0;this.next=this.N;this.k=0;this.x=new Float32Array(this.N);
+    this.d=new Float32Array(this.maxL+2);this.q=new Float32Array(this.maxL+2);this.pcm=[];
+  }
+  push(a){
+    const z=this.z,h=this.h,L=z.length,M=this.buf.length-1;const out=new Int16Array(Math.ceil(a.length/this.D)+1);let o=0;
+    for(let i=0;i<a.length;i++){
+      z[this.zi]=a[i];this.zi=(this.zi+1)%L;
+      if(++this.c<this.D)continue;this.c=0;
+      let s=0,j=this.zi;for(let k=0;k<L;k++){s+=h[k]*z[j];if(++j===L)j=0}
+      out[o++]=Math.max(-1,Math.min(1,s))*32767;
+      const v=this.hp(s);this.buf[this.n&M]=v;this.lb[this.n&M]=this.hl(v);this.n++;
+      if(this.n>=this.next){this.frame();this.k++;this.next=this.N+Math.round(this.k*HOP*this.fs)}
+    }
+    this.pcm.push(out.slice(0,o));
+  }
+  frame(){
+    const {x,d,q,W,N,maxL,minL,fs}=this,M=this.buf.length-1,st=this.n-N;
+    let e=0;for(let i=0;i<N;i++){x[i]=this.buf[(st+i)&M];const l=this.lb[(st+i)&M];e+=l*l}
+    const lv=10*Math.log10(e/N+1e-12),t=(st+N/2)/fs;
+    let cum=0;q[0]=1;
+    for(let L=1;L<=maxL+1;L++){let s=0;for(let i=0;i<W;i++){const u=x[i]-x[i+L];s+=u*u}d[L]=s;cum+=s;q[L]=cum?s*L/cum:1}
+    let p=-1;
+    for(let L=minL;L<=maxL;L++)if(q[L]<0.15){while(L<maxL&&q[L+1]<q[L])L++;p=L;break}
+    if(p<0){let b=9;for(let L=minL;L<=maxL;L++)if(q[L]<b){b=q[L];p=L}}
+    const ap=q[p];
+    const par=L=>{if(L<2||L>maxL)return L;const a=d[L-1],b=d[L],c=d[L+1],g=a-2*b+c;return g>0?L+Math.max(-.5,Math.min(.5,(a-c)/2/g)):L};
+    let T=par(p);
+    for(let k=2;k<=5&&k*T<maxL-1;k++){ // 長い周期で測り直して精度を上げる
+      let c=Math.round(k*T),b=c;for(let j=c-1;j<=c+1;j++)if(d[j]<d[b])b=j;
+      if(q[b]>0.3)break;T=par(b)/k;
+    }
+    this.onFrame({t,m:ap<0.25?midi(fs/T):NaN,lv,ap});
+  }
+  wav(){
+    const n=this.pcm.reduce((a,b)=>a+b.length,0),fs=Math.round(this.fs),v=new DataView(new ArrayBuffer(44+n*2));
+    const s=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+    s(0,'RIFF');v.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+    v.setUint32(24,fs,true);v.setUint32(28,fs*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*2,true);
+    let o=44;for(const b of this.pcm)for(const x of b){v.setInt16(o,x,true);o+=2}return v.buffer;
+  }
+}
+
+function pack(F){ // 10msごとの解析 → 20msごとの {m:高さ×20, l:dB}
+  const m=[],l=[];for(let i=0;i+1<F.length;i+=2){const a=[F[i].m,F[i+1].m].filter(Number.isFinite);m.push(a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*20):0);l.push(Math.round((F[i].lv+F[i+1].lv)/2))}
+  return {m,l};
+}
+function med(a,i,k){return median(a.slice(Math.max(0,i-k),i+k+1))}
+function holdOf(y){ // 音程の幅がrange半音に収まっていた一番長い区間
+  let b=[0,0];for(let i=0;i<y.length;i++){let lo=Infinity,hi=-Infinity,j=i;for(;j<y.length;j++){const v=y[j];if(!Number.isFinite(v))continue;if(v<lo)lo=v;if(v>hi)hi=v;if(hi-lo>CFG.range)break}
+    if(j-i>b[1]-b[0])b=[i,j];if(y.length-i<=b[1]-b[0])break}
+  return b;
+}
+function turns(y){ // 折り返し点（turn半音以上の動きだけ）
+  const P=[];let lo=-1,hi=-1,dir=0;
+  for(let i=0;i<y.length;i++){const v=y[i];if(!Number.isFinite(v))continue;
+    if(lo<0||v<y[lo])lo=i;if(hi<0||v>y[hi])hi=i;
+    if(dir>=0&&y[hi]-v>=CFG.turn){if(dir===0&&lo>=0&&lo<hi&&y[hi]-y[lo]>=CFG.turn)P.push({i:lo,k:'v'});P.push({i:hi,k:'p'});dir=-1;lo=i}
+    else if(dir<=0&&v-y[lo]>=CFG.turn){P.push({i:lo,k:'v'});dir=1;hi=i}}
+  if(dir===1)P.push({i:hi,k:'p'});return P;
+}
+function analyze(tr){
+  const N=tr.m.length,S=[...tr.l].sort((a,b)=>a-b),q=p=>S[Math.min(N-1,Math.floor(N*p))],thr=Math.min(Math.max(q(.05)+12,q(.95)-35),q(.95)-20);
+  const raw=tr.m.map((v,i)=>v&&tr.l[i]>thr?v/20:NaN),segs=[],G=Math.round(CFG.gap/STEP);
+  for(let i=0;i<N;){if(!Number.isFinite(raw[i])){i++;continue}let j=i,k=i;while(k<N&&k-j<=G){if(Number.isFinite(raw[k]))j=k;k++}
+    if((j-i)*STEP>=CFG.minSeg)segs.push([i,j+1]);i=j+1}
+  const y=new Array(N).fill(NaN),longs=[],rises=[];
+  for(const [a,b] of segs){
+    const r=raw.slice(a,b),c=r.map((v,i)=>Math.abs(v-med(r,i,12))>7?NaN:v);// 前後から5半音以上飛んだ0.2秒未満の断片は誤検出として捨てる
+    for(let i=0;i<c.length;){if(!Number.isFinite(c[i])){i++;continue}let j=i,k=i+1;for(;k<c.length;k++){if(!Number.isFinite(c[k]))continue;if(Math.abs(c[k]-c[j])>5)break;j=k}if((j-i+1)*STEP<.2)for(let x=i;x<=j;x++)c[x]=NaN;i=j+1}
+    const s=c.map((v,i)=>med(c,i,2));s.forEach((v,i)=>y[a+i]=v);
+    const P=turns(s),R=[];
+    for(let i=0;i+1<P.length;i++)if(P[i].k==='v'&&P[i+1].k==='p'){const v=P[i].i,p=P[i+1].i,lo=s[v],h=s[p]-lo;
+      const at=f=>{for(let x=v+1;x<=p;x++)if(s[x]>=lo+f*h){const u=s[x-1];return Number.isFinite(u)&&s[x]>u?x-1+(lo+f*h-u)/(s[x]-u):x}return p};
+      const t=(at(.9)-at(.1))*STEP;if(t<=CFG.quick)R.push({a:(a+v)*STEP,b:(a+p)*STEP,lo,hi:s[p],h,t})}
+    const sm=s.map((v,i)=>med(s,i,7)),H=holdOf(sm),hold=(H[1]-H[0])*STEP;
+    if(R.length<3&&hold>=CFG.hold){
+      const on=Math.round(.5/STEP),n1=Math.round(1/STEP),n2=Math.round(.5/STEP),e=s.length-5,drift=s.length*STEP>=2.5?(median(s.slice(e-n2,e))-median(s.slice(on,on+n1)))*100:NaN;
+      const u=r.slice(H[0],H[1]);let cut=0,g=0;u.forEach(v=>{if(Number.isFinite(v)){if(g*STEP>=.06)cut++;g=0}else g++});
+      longs.push({a:(a+H[0])*STEP,b:(a+H[1])*STEP,hold,m:median(s.slice(H[0],H[1])),drift:Math.abs(drift)>CFG.glide*100?NaN:drift,cut});
+    }else rises.push(...R);
+  }
+  const L=longs.map(x=>x.hold).sort((a,b)=>b-a),T=rises.map(x=>x.hi),v=y.filter(Number.isFinite);
+  return {y,longs,rises,segs,sec:v.length*STEP,hold:median(L.slice(0,3)),drift:median(longs.map(x=>x.drift)),cut:longs.reduce((a,x)=>a+x.cut,0),
+    height:median(rises.map(x=>x.h)),speed:median(rises.map(x=>x.t)),fade:T.length>=4?(T[T.length-2]+T[T.length-1]-T[0]-T[1])/2:NaN,
+    lowN:v.length?[...v].sort((a,b)=>a-b)[Math.floor(v.length*.03)]:NaN,highN:v.length?[...v].sort((a,b)=>a-b)[Math.floor(v.length*.97)]:NaN};
+}
+</script>
+<script>
+const $=s=>document.querySelector(s),KEY='liproll-v1',MAX=300;
+let db={recs:[]},alertMsg='',feel=null,lastWav=null,lastTs=0,cur=null,busy=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.recs))db=s}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){alertMsg='保存する場所がいっぱいです。「記録」から書き出したあと、古い記録を消してください。';return false}}
+const ok=Number.isFinite,f1=x=>ok(x)?x.toFixed(1):'—',sg=(x,d=1)=>ok(x)?(+x.toFixed(d)>0?'+':+x.toFixed(d)<0?'−':'±')+Math.abs(x).toFixed(d):'—';
+const dstr=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`},clk=t=>{const d=new Date(t);return `${dstr(t)} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
+const TIRED=['楽だった','少し疲れた','かなり疲れた'];
+const cache=new WeakMap(),an=r=>{if(!cache.has(r))cache.set(r,analyze(r.tr));return cache.get(r)};
+function msgHtml(){if(!alertMsg)return'';const m=alertMsg;alertMsg='';return `<p class="msg" role="alert">${m}</p>`}
+function show(p){for(const s of ['Home','Result','Hist']){$('#p'+s).hidden=s!==p;if(s!==p)$('#p'+s).innerHTML=''}
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(p==='Home')home();if(p==='Hist')hist();scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.p));
+
+function home(){
+  const pv=db.recs[db.recs.length-1],ask=pv&&pv.left==null&&new Date(pv.ts).toDateString()!==new Date().toDateString();
+  $('#pHome').innerHTML=msgHtml()+(ask?`<h2 style="margin-top:0">前回（${dstr(pv.ts)}）の疲れは、次の日に残りましたか？</h2><div class="btns"><button data-l="0">残らなかった</button><button data-l="1">残った</button></div>`:'')+
+  `<h2 id="fl">今の喉は、万全のときの何%？</h2><input type="range" id="fr" min="0" max="100" step="5" value="${feel??50}" aria-labelledby="fl"><p id="fv">${feel==null?'動かして選んでください':`<b>${feel}%</b>`}</p>
+  <button class="go" id="st" ${feel==null?'disabled':''}>録り始める</button>
+  <p style="margin-top:16px">いつも通りリップロールをしてください。ロングトーンと急上昇は、自動で見分けます。</p>
+  <div class="btns"><button id="im" ${feel==null?'disabled':''}>録音ファイルを読み込む</button></div><p class="sub">ファイルのときは、録ったときの体感を選んでください。</p><input type="file" id="fi" accept="audio/*,.m4a,.wav,.mp3" hidden>`;
+  const pick=e=>{feel=+e.target.value;$('#fv').innerHTML=`<b>${feel}%</b>`;$('#st').disabled=$('#im').disabled=false};
+  $('#fr').oninput=$('#fr').onclick=pick;$('#st').onclick=start;$('#im').onclick=()=>$('#fi').click();$('#fi').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{pv.left=+b.dataset.l;save();home()});
+}
+async function openMic(onFrame){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
+  const ctx=new (window.AudioContext||webkitAudioContext)();const resumed=ctx.resume();
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}
+  catch(e){ctx.close();throw e}
+  await resumed;
+  const an=new Analyzer(ctx.sampleRate,onFrame),src=ctx.createMediaStreamSource(stream),mute=ctx.createGain();mute.gain.value=0;mute.connect(ctx.destination);
+  let node;
+  try{
+    const url=URL.createObjectURL(new Blob(['registerProcessor("cap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];for(let k=0;k<128;k++){this.b[this.n++]=c?c[k]:0;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})'],{type:'text/javascript'}));
+    await ctx.audioWorklet.addModule(url);node=new AudioWorkletNode(ctx,'cap');node.port.onmessage=e=>an.push(e.data);
+  }catch(e){node=ctx.createScriptProcessor(1024,1,1);node.onaudioprocess=e=>an.push(e.inputBuffer.getChannelData(0).slice())}
+  src.connect(node);node.connect(mute);
+  return {ctx,an,track:stream.getAudioTracks()[0],close(){try{node.disconnect();if(node.port)node.port.onmessage=null}catch(e){}stream.getTracks().forEach(t=>t.stop());ctx.close();try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}};
+}
+function micError(e){
+  if(e.message==='nomic')return 'この開き方ではマイクが使えません。GitHub Pagesなど https のページに置いて、SafariかChromeで直接開いてください。';
+  if(e.name==='NotAllowedError')return 'マイクが許可されていません。ブラウザのサイト設定でマイクを許可してから、もう一度押してください。';
+  if(e.name==='NotFoundError')return 'マイクが見つかりません。接続を確認してください。';
+  return 'マイクを開けませんでした。ほかのアプリがマイクを使っていないか確認してください。';
+}
+
+
+async function start(){
+  if(cur||busy)return;busy=true;const F=[];let m;
+  try{m=await openMic(f=>{F.push(f);if(f.t>=MAX)end()})}catch(e){busy=false;alertMsg=micError(e);return show('Home')}
+  busy=false;const R=cur={};try{R.lock=await navigator.wakeLock.request('screen')}catch(e){}
+  m.track.onended=()=>end('マイクの入力が切れたので、そこまでを記録しました。');
+  $('#run').hidden=false;
+  const close=()=>{if(cur!==R)return false;cur=null;clearInterval(R.iv);m.close();try{R.lock&&R.lock.release()}catch(e){}$('#run').hidden=true;return true};
+  function end(note){if(!close())return;const w=m.an.wav();finish(F,Date.now(),w,note)}
+  R.end=end;$('#rE').onclick=()=>end();$('#rC').onclick=()=>{if(close())show('Home')};
+  R.iv=setInterval(()=>{const l=F[F.length-1],s=Math.floor(l?l.t:0);$('#rT').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+    const v=F.slice(-10).filter(f=>ok(f.m)&&f.lv>-48).length>5?'声が入っています':'';if($('#rV').textContent!==v)$('#rV').textContent=v},100);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur)cur.end('画面を離れたので、そこまでを記録しました。')});
+async function load(file){
+  if(busy)return;busy=true;$('#im').disabled=$('#st').disabled=true;$('#im').textContent='解析しています…';const F=[];
+  try{const c=new (window.AudioContext||webkitAudioContext)(),buf=await file.arrayBuffer(),a=await new Promise((y,n)=>{const p=c.decodeAudioData(buf,y,n);if(p&&p.catch)p.catch(n)});c.close();
+    const x=a.getChannelData(0).subarray(0,MAX*a.sampleRate),z=new Analyzer(a.sampleRate,f=>F.push(f));
+    for(let i=0;i<x.length;i+=24000){z.push(x.subarray(i,i+24000));await new Promise(r=>setTimeout(r))}
+    busy=false;finish(F,Math.min(file.lastModified||Date.now(),Date.now()),null,a.duration>MAX?'5分を超えた分は読み込んでいません。':'');
+  }catch(e){busy=false;alertMsg='このファイルは読み込めません。m4a、mp3、wav の録音を選んでください。';show('Home')}
+}
+function finish(F,ts,wav,note){
+  const tr=pack(F),A=analyze(tr);
+  if(A.sec<2){alertMsg='声をほとんど拾えませんでした。スマホを口に近づけて録り直してください。';return show('Home')}
+  while(db.recs.some(r=>r.ts===ts))ts++;
+  const rec={v:1,ts,feel,tired:null,left:null,tr};db.recs.push(rec);db.recs.sort((a,b)=>a.ts-b.ts);save();if(note)alertMsg=note;
+  lastWav=wav;lastTs=ts;feel=null;result(rec);
+}
+function usual(rec,k){const a=db.recs.filter(r=>r.ts<rec.ts).map(r=>an(r)[k]).filter(ok).slice(-10);return a.length>=3?median(a):NaN}
+function cmp(rec,k,u,d=1,mul=1){const b=usual(rec,k),v=an(rec)[k];return ok(b)&&ok(v)?`いつもより ${sg((v-b)*mul,d)}${u}`:''}
+
+function axis(lo,hi,X0,W,Y){let s='';for(let n=Math.ceil(lo);n<=hi;n++)if([0,4,9].includes(((n%12)+12)%12))s+=`<line x1="${X0}" x2="${W}" y1="${Y(n)}" y2="${Y(n)}" stroke="var(--line)"/><text x="0" y="${Y(n)+4}">${jpName(n)}</text>`;return s}
+function path(y,i0,i1,X,Y){let d='',pen=false;for(let i=i0;i<i1;i++){if(ok(y[i])){d+=(pen?'L':'M')+X(i*STEP).toFixed(1)+' '+Y(y[i]).toFixed(1);pen=true}else pen=false}return d}
+function trace(A){
+  const W=400,H=190,L=46,b=H-24,v=A.y.filter(ok),lo=Math.min(...v)-1,hi=Math.max(...v)+1,t0=Math.max(0,A.segs[0][0]*STEP-.5),t1=A.segs[A.segs.length-1][1]*STEP+.5;
+  const X=t=>L+(t-t0)/(t1-t0)*(W-L-4),Y=n=>b-(n-lo)/(hi-lo)*(b-8);let s=axis(lo,hi,L,W,Y);
+  s+=`<path d="${path(A.y,0,A.y.length,X,Y)}" fill="none" stroke="var(--sub)" stroke-width="1.5"/>`;
+  A.longs.forEach(q=>s+=`<path d="${path(A.y,Math.round(q.a/STEP),Math.round(q.b/STEP),X,Y)}" fill="none" stroke="var(--voice)" stroke-width="4" stroke-linecap="round"/>`);
+  s+=`<text x="${L}" y="${H-4}">0秒</text><text x="${W}" y="${H-4}" text-anchor="end">${Math.round(t1-t0)}秒</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="録音全体の音程の動き">${s}</svg><p class="sub">太い線は、ロングトーンで音を保てた所です。</p>`;
+}
+function zoom(A){
+  const R=A.rises,W=400,H=190,L=46,b=H-12,t0=R[0].a-.3,t1=R[R.length-1].b+.4,i0=Math.max(0,Math.floor(t0/STEP)),i1=Math.min(A.y.length,Math.ceil(t1/STEP)),v=A.y.slice(i0,i1).filter(ok),lo=Math.min(...v)-.7,hi=Math.max(...v)+1.6;
+  const X=t=>L+4+(t-t0)/(t1-t0)*(W-L-12),Y=n=>b-(n-lo)/(hi-lo)*(b-6);let s=axis(lo,hi,L,W,Y);
+  s+=`<path d="${path(A.y,i0,i1,X,Y)}" fill="none" stroke="var(--voice)" stroke-width="2"/>`;
+  if(R.length>1)s+=`<path d="${R.map((r,i)=>(i?'L':'M')+X(r.b).toFixed(1)+' '+Y(r.hi).toFixed(1)).join('')}" fill="none" stroke="var(--lost)" stroke-width="2" stroke-dasharray="4 3"/>`;
+  R.forEach((r,i)=>s+=`<circle cx="${X(r.b)}" cy="${Y(r.hi)}" r="4.5" fill="var(--lost)" stroke="var(--bg)" stroke-width="2"/>${R.length<=14?`<text class="v" x="${X(r.b)}" y="${Y(r.hi)-10}" text-anchor="middle">${i+1}</text>`:''}`);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="急上昇の頂点の変化">${s}</svg><p class="sub">点線は頂点の変化です。番号は何回目かを表します。</p>`;
+}
+function result(rec){
+  const A=an(rec),n=db.recs.filter(r=>r.ts<rec.ts).length;
+  $('#pResult').innerHTML=msgHtml()+`<p class="sub" style="margin:0">${clk(rec.ts)}　体感 ${rec.feel}%</p>
+  <div class="two"><div><h2>長く保つ</h2>${A.longs.length?`<div class="num">${f1(A.hold)}<small>秒</small></div><p class="sub">長い方から3本の中央値<br>${cmp(rec,'hold','秒')}</p>`:'<p>ロングトーンは見つかりませんでした。</p>'}</div>
+  <div><h2>素早く上げる</h2>${A.rises.length?`<div class="num">${ok(A.fade)?sg(A.fade):f1(A.height)}<small>半音</small></div><p class="sub">${ok(A.fade)?'頂点の変化（最初の2回と最後の2回の差）':'上がる幅の中央値'}<br>${ok(A.fade)?cmp(rec,'fade','半音'):''}</p>`:'<p>急上昇は見つかりませんでした。</p>'}</div></div>
+  ${n<3?`<p class="sub">あと${3-n}回録ると、次の回から「いつもとの差」が出ます。</p>`:''}
+  <h2>終わったあとの喉は？</h2><div class="btns">${TIRED.map((t,i)=>`<button data-t="${i}" aria-pressed="${rec.tired===i}">${t}</button>`).join('')}</div>
+  <h2>全体の動き</h2>${trace(A)}${A.rises.length?`<h2>急上昇</h2>${zoom(A)}`:''}
+  <h2>内訳</h2><dl>
+  <div><dt>使った高さ</dt><dd>${jpName(A.lowN)}〜${jpName(A.highN)}<small>自然に使った範囲。上限ではありません</small></dd></div>
+  <div><dt>声を出した時間</dt><dd>${Math.round(A.sec)}秒</dd></div>
+  ${A.longs.length?`<div><dt>ロングトーン</dt><dd>${A.longs.length}本<small>${A.longs.map(x=>`${jpName(x.m)} ${f1(x.hold)}秒`).join('、')}</small></dd></div>
+  <div><dt>終わりの音程</dt><dd>${sg(A.drift,0)}¢<small>出だしとの差の中央値${cmp(rec,'drift','¢',0)?'。'+cmp(rec,'drift','¢',0):''}</small></dd></div>
+  <div><dt>途切れ</dt><dd>${A.cut}回<small>ロングトーン中の0.06〜0.3秒の切れ目</small></dd></div>`:''}
+  ${A.rises.length?`<div><dt>急上昇</dt><dd>${A.rises.length}回<small>幅 ${f1(A.height)}半音、速さ ${A.speed.toFixed(2)}秒（中央値）${cmp(rec,'height','半音')?'。幅は'+cmp(rec,'height','半音'):''}</small></dd></div>`:''}</dl>
+  <div class="btns">${lastWav&&lastTs===rec.ts?'<button id="wv">録音を保存する</button>':''}<button id="hs">記録を見る</button></div>
+  <p class="sub">息の残り方や唇の調子も数字に入ります。自分の中で比べるための目安で、喉の診断ではありません。</p>`;
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{rec.tired=+b.dataset.t;save();document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  if($('#wv'))$('#wv').onclick=()=>dl(new Blob([lastWav],{type:'audio/wav'}),`liproll-${rec.ts}.wav`);$('#hs').onclick=()=>show('Hist');show('Result');
+}
+function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+function chart(R,get,unit,d){
+  const P=R.map(r=>({r,v:get(r)})).filter(p=>ok(p.v));if(!P.length)return'<p class="sub">まだ値がありません。</p>';
+  const W=400,H=130,L=40,b=H-24,t0=R[0].ts,t1=Math.max(R[R.length-1].ts,t0+6*864e5);let lo=Math.min(...P.map(p=>p.v)),hi=Math.max(...P.map(p=>p.v));const pad=Math.max((hi-lo)*.2,d?.5:5);lo-=pad;hi+=pad;
+  const X=t=>L+8+(t-t0)/(t1-t0)*(W-L-18),Y=v=>b-(v-lo)/(hi-lo)*(b-10);let s='';
+  for(const v of [lo+pad/2,(lo+hi)/2,hi-pad/2])s+=`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(d).replace('-','−')}</text>`;
+  s+=`<text x="${X(t0)}" y="${H-6}">${dstr(t0)}</text><text x="${X(t1)}" y="${H-6}" text-anchor="end">${dstr(t1)}</text>`;
+  if(P.length>1)s+=`<path d="${P.map((p,i)=>(i?'L':'M')+X(p.r.ts).toFixed(1)+' '+Y(p.v).toFixed(1)).join('')}" fill="none" stroke="var(--voice)" stroke-width="2"/>`;
+  P.forEach(p=>s+=`<g tabindex="0" role="button" aria-label="${clk(p.r.ts)} ${p.v.toFixed(d)}${unit}" data-tip="${clk(p.r.ts)}　${p.v.toFixed(d).replace('-','−')}${unit}　体感 ${p.r.feel}%"><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="14" fill="transparent"/><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="4.5" fill="var(--voice)" stroke="var(--bg)" stroke-width="2"/></g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="推移">${s}</svg><p class="sub tip" aria-live="polite">点を押すと、その日の値が出ます。</p>`;
+}
+function hist(){
+  const R=db.recs,el=$('#pHist'),io=`<h2>書き出し</h2><p>記録はこのブラウザの中だけにあります。ときどき書き出してください。</p><div class="btns">${R.length?'<button id="ex">書き出す</button>':''}<button id="ij">読み込む</button></div><input type="file" id="fj" accept=".json,application/json" hidden>`;
+  el.innerHTML=msgHtml()+(R.length?`<h2 style="margin-top:0">長く保つ（秒）</h2>${chart(R,r=>an(r).hold,'秒',1)}<h2>急上昇の頂点の変化（半音）</h2>${chart(R,r=>an(r).fade,'半音',1)}<h2>体感（%）</h2>${chart(R,r=>r.feel,'%',0)}
+  <h2>一覧</h2><table><thead><tr><th scope="col">日時</th><th scope="col">保つ</th><th scope="col">頂点</th><th scope="col">体感</th><th></th></tr></thead><tbody>${[...R].reverse().map(r=>`<tr><td>${clk(r.ts)}${r.tired!=null||r.left?`<br><span class="sub">${[r.tired!=null?TIRED[r.tired]:'',r.left?'次の日に残った':''].filter(Boolean).join('、')}</span>`:''}</td><td>${f1(an(r).hold)}</td><td>${sg(an(r).fade)}</td><td>${r.feel}%</td><td><button data-o="${r.ts}">開く</button> <button data-d="${r.ts}">消す</button></td></tr>`).join('')}</tbody></table>`:'<h2 style="margin-top:0">まだ記録がありません</h2><p>「録る」でリップロールを録ると、ここに推移が出ます。</p>')+io;
+  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>result(R.find(r=>r.ts==b.dataset.o)));
+  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.textContent==='消す'){b.textContent='本当に消す';setTimeout(()=>b.textContent='消す',3000);return}db.recs=R.filter(r=>r.ts!=b.dataset.d);save();hist()});
+  el.querySelectorAll('g[data-tip]').forEach(g=>g.onclick=g.onpointerenter=g.onfocus=()=>{g.closest('svg').nextElementSibling.textContent=g.dataset.tip});
+  if($('#ex'))$('#ex').onclick=()=>dl(new Blob([JSON.stringify(db)],{type:'application/json'}),`liproll-${new Date().toISOString().slice(0,10)}.json`);
+  $('#ij').onclick=()=>$('#fj').click();$('#fj').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text()),nums=a=>Array.isArray(a)&&a.every(ok);
+    if(!Array.isArray(j.recs)||!j.recs.every(r=>r&&ok(r.ts)&&ok(r.feel)&&r.tr&&nums(r.tr.m)&&nums(r.tr.l)&&r.tr.m.length===r.tr.l.length&&analyze(r.tr).sec>0))throw 0;
+    const has=new Set(R.map(r=>r.ts)),add=j.recs.filter(r=>!has.has(r.ts)).map(r=>({v:1,ts:r.ts,feel:r.feel,tired:[0,1,2].includes(r.tired)?r.tired:null,left:[0,1].includes(r.left)?r.left:null,tr:{m:r.tr.m,l:r.tr.l}}));
+    db.recs=[...R,...add].sort((a,b)=>a.ts-b.ts);if(save())alertMsg=`${add.length}件を読み込みました。`}catch(x){alertMsg='このファイルは読み込めません。このツールで書き出した .json を選んでください。'}hist()};
+}
+show('Home');
+</script></body></html>
