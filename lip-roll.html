@@ -175,7 +175,7 @@ function analyze(tr){
 </script>
 <script>
 const $=s=>document.querySelector(s),KEY='liproll-v1',MAX=300;
-let db={recs:[]},alertMsg='',feel=null,lastWav=null,lastTs=0,cur=null,busy=false;
+let db={recs:[]},alertMsg='',lastWav=null,lastTs=0,cur=null,busy=false;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.recs))db=s}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){alertMsg='保存する場所がいっぱいです。「記録」から書き出したあと、古い記録を消してください。';return false}}
 const ok=Number.isFinite,f1=x=>ok(x)?x.toFixed(1):'—',sg=(x,d=1)=>ok(x)?(+x.toFixed(d)>0?'+':+x.toFixed(d)<0?'−':'±')+Math.abs(x).toFixed(d):'—';
@@ -191,14 +191,11 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.
 function home(){
   const last=db.lastExport||(db.recs[0]&&db.recs[0].ts),old=db.recs.length&&Date.now()-last>14*864e5,pv=db.recs[db.recs.length-1],ask=pv&&pv.left==null&&new Date(pv.ts).toDateString()!==new Date().toDateString();
   $('#pHome').innerHTML=msgHtml()+(old?'<p class="msg">2週間以上、記録を書き出していません。「記録」の一番下から書き出せます。</p>':'')+(ask?`<h2 style="margin-top:0">前回（${dstr(pv.ts)}）の疲れは、次の日に残りましたか？</h2><div class="btns"><button data-l="0">残らなかった</button><button data-l="1">残った</button></div>`:'')+
-  `<h2 id="fl">今の喉は、万全のときの何%？</h2><input type="range" id="fr" min="0" max="100" step="5" value="${feel??50}" aria-labelledby="fl"><p id="fv">${feel==null?'動かして選んでください':`<b>${feel}%</b>`}</p>
-  <button class="go" id="st" ${feel==null?'disabled':''}>録り始める</button>
-  <p id="hint" class="sub">${feel==null?'先に体感の%を選ぶと押せます。':''}</p>
+  `<button class="go" id="st">録り始める</button>
   <p style="margin-top:16px"><b>最初の5本のロングトーンは、音が揺れ始める手前まで伸ばしてください。</b>かすれるまで粘らなくて大丈夫です。そのあとの急上昇は1息で7回、残りは自由です。</p>
   <p class="sub">疲れが残っている日は限界まで伸ばさず、終わったあとに「軽めにした」を選んでください。</p>
-  <div class="btns"><button id="im" ${feel==null?'disabled':''}>録音ファイルを読み込む</button></div><p class="sub">ファイルのときは、録ったときの体感を選んでください。</p><input type="file" id="fi" accept="audio/*,.m4a,.wav,.mp3" hidden>`;
-  const pick=e=>{feel=+e.target.value;$('#fv').innerHTML=`<b>${feel}%</b>`;$('#hint').textContent='';$('#st').disabled=$('#im').disabled=false};
-  $('#fr').oninput=$('#fr').onclick=pick;$('#st').onclick=start;$('#im').onclick=()=>$('#fi').click();$('#fi').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+  <div class="btns"><button id="im">録音ファイルを読み込む</button></div><input type="file" id="fi" accept="audio/*,.m4a,.wav,.mp3" hidden>`;
+  $('#st').onclick=start;$('#im').onclick=()=>$('#fi').click();$('#fi').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
   document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{pv.left=+b.dataset.l;save();home()});
 }
 async function openMic(onFrame){
@@ -244,7 +241,7 @@ async function start(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur)cur.end('画面を離れたので、そこまでを記録しました。')});
 async function load(file){
-  if(busy)return;busy=true;$('#im').disabled=$('#st').disabled=true;$('#im').textContent='解析しています…';const F=[];
+  if(busy)return;busy=true;$('#st').disabled=true;$('#im').textContent='解析しています…';const F=[];
   try{const c=new (window.AudioContext||webkitAudioContext)(),buf=await file.arrayBuffer(),a=await new Promise((y,n)=>{const p=c.decodeAudioData(buf,y,n);if(p&&p.catch)p.catch(n)});c.close();
     const x=a.getChannelData(0).subarray(0,MAX*a.sampleRate),z=new Analyzer(a.sampleRate,f=>F.push(f));
     for(let i=0;i<x.length;i+=24000){z.push(x.subarray(i,i+24000));await new Promise(r=>setTimeout(r))}
@@ -255,12 +252,23 @@ function finish(F,ts,wav,note){
   const tr=pack(F),A=analyze(tr);
   if(A.sec<2){alertMsg='声をほとんど拾えませんでした。スマホを口に近づけて録り直してください。';return show('Home')}
   while(db.recs.some(r=>r.ts===ts))ts++;
-  const rec={v:1,ts,feel,tired:null,left:null,tr};db.recs.push(rec);db.recs.sort((a,b)=>a.ts-b.ts);save();if(note)alertMsg=note;
-  lastWav=wav;lastTs=ts;feel=null;result(rec);
+  const rec={v:1,ts,feel:null,tired:null,left:null,tr};db.recs.push(rec);db.recs.sort((a,b)=>a.ts-b.ts);save();if(note)alertMsg=note;
+  lastWav=wav;lastTs=ts;ask(rec,!wav);
 }
 const PLACES=['家','カラオケ'],place=r=>r.place||0;
 function why(r){const A=an(r);return r.light?'軽めにした日':r.sang?'声を出したあと':''}
 const comp=(r,k)=>!why(r)&&(k==='hold'||k==='pitch'||k==='drift'?an(r).n5>=5:k==='fade'||k==='height'?an(r).burst.length>=7:true);
+function ask(rec,file){
+  let f=null;show('Home');
+  $('#pHome').innerHTML=`<h2 style="margin-top:0">${file?'録ったときの':'声を出してみて、今日の'}喉は万全のときの何%？</h2><p class="sub">数字を見る前に答えてください。見たあとだと、数字に引っ張られます。</p>
+  <input type="range" id="fr" min="0" max="100" step="5" value="50" aria-label="万全のときの何%"><p id="fv">動かして選んでください</p>
+  <h2>終わったあとの喉は？</h2><div class="btns">${TIRED.map((t,i)=>`<button data-t="${i}" aria-pressed="false">${t}</button>`).join('')}</div>
+  <button class="go" id="go" disabled style="margin-top:16px">結果を見る</button><p id="hint" class="sub">%を選ぶと押せます。</p>`;
+  const pick=e=>{f=+e.target.value;$('#fv').innerHTML=`<b>${f}%</b>`;$('#go').disabled=false;$('#hint').textContent=''};
+  $('#fr').oninput=$('#fr').onclick=pick;
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{rec.tired=+b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('#go').onclick=()=>{rec.feel=f;save();result(rec)};
+}
 function usual(rec,k){const a=db.recs.filter(r=>r.ts<rec.ts&&place(r)===place(rec)&&comp(r,k)).map(r=>an(r)[k]).filter(ok).slice(-10);return a.length>=3?median(a):NaN}
 const nComp=rec=>db.recs.filter(r=>r.ts<=rec.ts&&place(r)===place(rec)&&!why(r)).length;
 function cmp(rec,k,u,d=1,mul=1){if(!comp(rec,k))return'';const b=usual(rec,k),v=an(rec)[k];return ok(b)&&ok(v)?`いつもより ${sg((v-b)*mul,d)}${u}`:''}
@@ -285,7 +293,7 @@ function zoom(A){
 }
 function result(rec){
   const A=an(rec),n=db.recs.filter(r=>r.ts<rec.ts).length;
-  $('#pResult').innerHTML=msgHtml()+`<p class="sub" style="margin:0">${clk(rec.ts)}　体感 ${rec.feel}%</p>
+  $('#pResult').innerHTML=msgHtml()+`<p class="sub" style="margin:0">${clk(rec.ts)}　体感 ${rec.feel==null?'—':rec.feel+'%'}</p>
   ${why(rec)?`<p class="msg">${why(rec)}の記録なので、「いつも」との比較には使いません。</p>`:''}
   <div class="two"><div><h2>長く保つ</h2>${A.n5?`<div class="num">${f1(A.hold)}<small>秒</small></div><p class="sub">最初の${A.n5}本の中央値（${jpName(A.pitch)}）<br>${A.n5<5?'5本に届かないので比べません':cmp(rec,'hold','秒')}</p>`:'<p>ロングトーンは見つかりませんでした。</p>'}</div>
   <div><h2>素早く上げる</h2>${A.rises.length?`${ok(A.fade)?`<div class="num">${sg(A.fade)}<small>半音</small></div><p class="sub">1息の連続上昇（最初の${A.burst.length}回）で、頂点がどれだけ動いたか<br>${A.burst.length<7?'7回に届かないので比べません':cmp(rec,'fade','半音')}</p>`:'<p>1息で4回以上続く上昇はありませんでした。</p>'}`:'<p>急上昇は見つかりませんでした。</p>'}</div></div>
@@ -317,20 +325,20 @@ function chart(R,get,unit,d){
   for(const v of [lo+pad/2,(lo+hi)/2,hi-pad/2])s+=`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(d).replace('-','−')}</text>`;
   s+=`<text x="${X(t0)}" y="${H-6}">${dstr(t0)}</text><text x="${X(t1)}" y="${H-6}" text-anchor="end">${dstr(t1)}</text>`;
   const Pc=P.filter(p=>p.c);if(Pc.length>1)s+=`<path d="${Pc.map((p,i)=>(i?'L':'M')+X(p.r.ts).toFixed(1)+' '+Y(p.v).toFixed(1)).join('')}" fill="none" stroke="var(--voice)" stroke-width="2"/>`;
-  P.forEach(p=>s+=`<g tabindex="0" role="button" aria-label="${clk(p.r.ts)} ${p.v.toFixed(d)}${unit}" data-tip="${clk(p.r.ts)}　${p.v.toFixed(d).replace('-','−')}${unit}　体感 ${p.r.feel}%　${PLACES[place(p.r)]}${p.c?'':'　比較外'}"><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="14" fill="transparent"/><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="4.5" fill="${p.c?'var(--voice)':'var(--bg)'}" stroke="${p.c?'var(--bg)':'var(--voice)'}" stroke-width="2"/></g>`);
+  P.forEach(p=>s+=`<g tabindex="0" role="button" aria-label="${clk(p.r.ts)} ${p.v.toFixed(d)}${unit}" data-tip="${clk(p.r.ts)}　${p.v.toFixed(d).replace('-','−')}${unit}　体感 ${p.r.feel==null?'—':p.r.feel+'%'}　${PLACES[place(p.r)]}${p.c?'':'　比較外'}"><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="14" fill="transparent"/><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="4.5" fill="${p.c?'var(--voice)':'var(--bg)'}" stroke="${p.c?'var(--bg)':'var(--voice)'}" stroke-width="2"/></g>`);
   return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="推移">${s}</svg><p class="sub tip" aria-live="polite">点を押すと、その日の値が出ます。</p>`;
 }
 function hist(){
   const R=db.recs,el=$('#pHist'),io=`<h2>書き出し</h2><p>記録はこのブラウザの中だけにあります。ときどき書き出してください。</p><div class="btns">${R.length?'<button id="ex">書き出す</button>':''}<button id="ij">読み込む</button></div><input type="file" id="fj" accept=".json,application/json" hidden>`;
-  el.innerHTML=msgHtml()+(R.length?`<p class="sub" style="margin-top:0">白抜きの点は、軽めの日や声を出したあとの記録です。線は比べられる記録だけを結んでいます。</p><h2>長く保つ（最初の5本の中央値、秒）</h2>${chart(R,r=>an(r).n5>=5?an(r).hold:NaN,'秒',1)}<h2>連続上昇の頂点の変化（半音）</h2>${chart(R,r=>an(r).burst.length>=7?an(r).fade:NaN,'半音',1)}<h2>体感（%）</h2>${chart(R,r=>r.feel,'%',0)}
-  <h2>一覧</h2><table><thead><tr><th scope="col">日時</th><th scope="col">保つ</th><th scope="col">高さ</th><th scope="col">頂点</th><th scope="col">体感</th><th></th></tr></thead><tbody>${[...R].reverse().map(r=>`<tr><td>${clk(r.ts)}${true?`<br><span class="sub">${[PLACES[place(r)],why(r),r.tired!=null?TIRED[r.tired]:'',r.left?'次の日に残った':''].filter(Boolean).join('、')}</span>`:''}</td><td>${f1(an(r).hold)}</td><td>${an(r).n5?jpName(an(r).pitch):'—'}</td><td>${sg(an(r).fade)}</td><td>${r.feel}%</td><td><button data-o="${r.ts}">開く</button> <button data-d="${r.ts}">消す</button></td></tr>`).join('')}</tbody></table>`:'<h2 style="margin-top:0">まだ記録がありません</h2><p>「録る」でリップロールを録ると、ここに推移が出ます。</p>')+io;
+  el.innerHTML=msgHtml()+(R.length?`<p class="sub" style="margin-top:0">白抜きの点は、軽めの日や声を出したあとの記録です。線は比べられる記録だけを結んでいます。</p><h2>長く保つ（最初の5本の中央値、秒）</h2>${chart(R,r=>an(r).n5>=5?an(r).hold:NaN,'秒',1)}<h2>連続上昇の頂点の変化（半音）</h2>${chart(R,r=>an(r).burst.length>=7?an(r).fade:NaN,'半音',1)}<h2>体感（%）</h2>${chart(R,r=>r.feel??NaN,'%',0)}
+  <h2>一覧</h2><table><thead><tr><th scope="col">日時</th><th scope="col">保つ</th><th scope="col">高さ</th><th scope="col">頂点</th><th scope="col">体感</th><th></th></tr></thead><tbody>${[...R].reverse().map(r=>`<tr><td>${clk(r.ts)}${true?`<br><span class="sub">${[PLACES[place(r)],why(r),r.tired!=null?TIRED[r.tired]:'',r.left?'次の日に残った':''].filter(Boolean).join('、')}</span>`:''}</td><td>${f1(an(r).hold)}</td><td>${an(r).n5?jpName(an(r).pitch):'—'}</td><td>${sg(an(r).fade)}</td><td>${r.feel==null?'—':r.feel+'%'}</td><td><button data-o="${r.ts}">開く</button> <button data-d="${r.ts}">消す</button></td></tr>`).join('')}</tbody></table>`:'<h2 style="margin-top:0">まだ記録がありません</h2><p>「録る」でリップロールを録ると、ここに推移が出ます。</p>')+io;
   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>result(R.find(r=>r.ts==b.dataset.o)));
   el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.textContent==='消す'){b.textContent='本当に消す';setTimeout(()=>b.textContent='消す',3000);return}db.recs=R.filter(r=>r.ts!=b.dataset.d);save();hist()});
   el.querySelectorAll('g[data-tip]').forEach(g=>g.onclick=g.onpointerenter=g.onfocus=()=>{g.closest('svg').nextElementSibling.textContent=g.dataset.tip});
   if($('#ex'))$('#ex').onclick=()=>{db.lastExport=Date.now();save();dl(new Blob([JSON.stringify(db)],{type:'application/json'}),`liproll-${new Date().toISOString().slice(0,10)}.json`)};
   $('#ij').onclick=()=>$('#fj').click();$('#fj').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text()),nums=a=>Array.isArray(a)&&a.every(ok);
-    if(!Array.isArray(j.recs)||!j.recs.every(r=>r&&ok(r.ts)&&ok(r.feel)&&r.tr&&nums(r.tr.m)&&nums(r.tr.l)&&r.tr.m.length===r.tr.l.length&&analyze(r.tr).sec>0))throw 0;
-    const has=new Set(R.map(r=>r.ts)),add=j.recs.filter(r=>!has.has(r.ts)).map(r=>({v:1,ts:r.ts,feel:r.feel,tired:[0,1,2].includes(r.tired)?r.tired:null,left:[0,1].includes(r.left)?r.left:null,place:[0,1].includes(r.place)?r.place:0,sang:r.sang===true,light:r.light===true,tr:{m:r.tr.m,l:r.tr.l}}));
+    if(!Array.isArray(j.recs)||!j.recs.every(r=>r&&ok(r.ts)&&(r.feel==null||ok(r.feel))&&r.tr&&nums(r.tr.m)&&nums(r.tr.l)&&r.tr.m.length===r.tr.l.length&&analyze(r.tr).sec>0))throw 0;
+    const has=new Set(R.map(r=>r.ts)),add=j.recs.filter(r=>!has.has(r.ts)).map(r=>({v:1,ts:r.ts,feel:ok(r.feel)?r.feel:null,tired:[0,1,2].includes(r.tired)?r.tired:null,left:[0,1].includes(r.left)?r.left:null,place:[0,1].includes(r.place)?r.place:0,sang:r.sang===true,light:r.light===true,tr:{m:r.tr.m,l:r.tr.l}}));
     db.recs=[...R,...add].sort((a,b)=>a.ts-b.ts);if(save())alertMsg=`${add.length}件を読み込みました。`}catch(x){alertMsg='このファイルは読み込めません。このツールで書き出した .json を選んでください。'}hist()};
 }
 show('Home');
