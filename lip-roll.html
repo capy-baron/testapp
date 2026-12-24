@@ -179,7 +179,7 @@ function train(A,p){ // p: {note:ロングトーンの高さ, sec:秒数, start:
   const y=A.y,T=[];
   for(const x of A.longs){if(Math.abs(x.m-p.note)>1)continue;
     const i0=Math.round(x.a/STEP),e0=i0+25,e1=i0+75,early=median(y.slice(e0,e1));if(!Number.isFinite(early))continue;
-    let k=e0,gap=0;for(;k<y.length&&(k-i0)*STEP<p.sec;k++){if(!Number.isFinite(y[k])){if(++gap>=5)break;continue}gap=0;if(Math.abs(med(y,k,7)-early)>.5)break}
+    let k=e1,gap=0;for(;k<y.length&&(k-i0)*STEP<p.sec;k++){if(!Number.isFinite(y[k])){if(++gap>=5)break;continue}gap=0;if(Math.abs(med(y,k,7)-early)>.5)break}
     const kept=Math.min(p.sec,(k-gap-i0)*STEP),ke=i0+Math.round(kept/STEP)-5,sag=kept>=2.5?(median(y.slice(ke-50,ke))-early)*100:NaN;
     const w=[];for(let j=e0;j<ke;j++)if(Number.isFinite(A.raw[j])&&Number.isFinite(y[j]))w.push(Math.abs(A.raw[j]-med(y,j,7))*100);
     T.push({a:x.a,m:early,kept,full:kept>=p.sec-.3,sag,wob:median(w)})}
@@ -326,6 +326,7 @@ function result(rec){
   const A=an(rec),T=rec.p?{...tn(rec),p:rec.p}:null,n=db.recs.filter(r=>r.ts<rec.ts).length;
   $('#pResult').innerHTML=msgHtml()+`<p class="sub" style="margin:0">${clk(rec.ts)}　体感 ${rec.feel==null?'—':rec.feel+'%'}</p>
   ${why(rec)?`<p class="msg">${why(rec)}の記録なので、「いつも」との比較には使いません。</p>`:''}
+  ${T&&!why(rec)?rankCard(rec):''}
   ${T?`<p class="sub">${jpName(T.p.note)}・${T.p.sec}秒の方式　${rested(rec)?'前日は休み':'前日（20時間以内）にもやった日'}</p>
   <div class="two"><div><h2>筋力</h2>${T.nb?`<div class="num">${jpName(T.peak)}</div><p class="sub">連続上昇の頂点（中央値）<br>${T.nb<7?'7回に届かないので比べません':cmp(rec,'peak','半音')}</p>`:'<p>連続上昇がありません。</p>'}</div>
   <div><h2>持久力（保つ）</h2>${T.n?`<div class="num">${T.full}<small>/${T.n}本</small></div><p class="sub">${T.p.sec}秒保てた本数<br>音程の下がり ${sg(T.sag,0)}¢${T.n<5?'<br>5本に届かないので比べません':cmp(rec,'sag','¢',0)?'<br>'+cmp(rec,'sag','¢',0):''}</p>`:`<p>${jpName(T.p.note)}のロングトーンがありません。</p>`}</div>
@@ -364,14 +365,73 @@ function chart(R,get,unit,d){
   P.forEach(p=>s+=`<g tabindex="0" role="button" aria-label="${clk(p.r.ts)} ${p.v.toFixed(d)}${unit}" data-tip="${clk(p.r.ts)}　${p.v.toFixed(d).replace('-','−')}${unit}　体感 ${p.r.feel==null?'—':p.r.feel+'%'}　${PLACES[place(p.r)]}${p.c?'':'　比較外'}"><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="14" fill="transparent"/><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="4.5" fill="${p.c?'var(--voice)':'var(--bg)'}" stroke="${p.c?'var(--bg)':'var(--voice)'}" stroke-width="2"/></g>`);
   return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="推移">${s}</svg><p class="sub tip" aria-live="polite">点を押すと、その日の値が出ます。</p>`;
 }
+const AX=[['筋力','頂点',r=>tn(r).peak,69,79],['キープ','保てた秒数',r=>tn(r).T5.reduce((a,t)=>a+t.kept,0)/5,0,null],['安定','音程の下がり',r=>tn(r).sag,-100,0],['粘り','頂点の落ち方',r=>tn(r).fade,-2,0],['瞬発','上昇の速さ',r=>tn(r).vel,20,60]];
+const score=(r,C)=>AX.map(([k,d,f,lo,hi])=>{const v=f(r),h=hi==null?C.sec:hi;return Number.isFinite(v)?Math.round(Math.max(0,Math.min(100,(v-lo)/(h-lo)*100))):0});
+const TIERS=[['ブロンズ',0,'#9a5b2c'],['シルバー',28,'#6f7f8f'],['ゴールド',32,'#a6801a'],['プラチナ',35,'#1f8a84'],['ダイヤ',38,'#5553c9'],['マスター',40,'#b0306a']];
+const total=r=>{const T=tn(r);return T&&T.n>=5?T.T5.reduce((a,t)=>a+t.kept,0):NaN};
+const tierOf=v=>{let k=0;TIERS.forEach((t,i)=>{if(v>=t[1]-(i===5?.6:0))k=i});return k};
+const pool=rec=>db.recs.filter(r=>r.ts<=rec.ts&&same(r,rec)&&!why(r)&&ok(total(r)));
+function rankAt(rec){const P=pool(rec);if(!P.length)return null;const best=Math.max(...P.slice(-3).map(total));return {v:best,k:tierOf(best)}}
+function pbs(rec){if(why(rec)||!ok(total(rec)))return[];const P=pool(rec).filter(r=>r.ts<rec.ts);if(!P.length)return[];const T=tn(rec),o=[];
+  const mx=f=>Math.max(...P.map(f).filter(ok));
+  if(total(rec)>mx(total))o.push(`5本の合計 ${f1(total(rec))}秒`);if(T.full>mx(r=>tn(r).full))o.push(`${rec.p.sec}秒保てた本数 ${T.full}本`);
+  if(T.nb>=7&&ok(T.peak)&&T.peak>mx(r=>tn(r).nb>=7?tn(r).peak:NaN)+.15)o.push(`頂点の高さ ${jpName(T.peak)}`);return o}
+function rankCard(rec){
+  const R=rankAt(rec);if(!R)return'';const P=pool(rec),prev=P.length>1?rankAt(P[P.length-2]):null,t=TIERS[R.k],nx=TIERS[R.k+1],up=prev&&R.k>prev.k;
+  const lo=t[1],hi=nx?nx[1]:40,f=nx?Math.max(0,Math.min(1,(R.v-lo)/(hi-lo))):1,B=pbs(rec);
+  return `<div style="border:2px solid ${t[2]};border-radius:8px;padding:16px;margin:12px 0">
+  ${up?`<p style="margin:0;font-weight:700;color:${t[2]}">ランクアップ！ ${TIERS[prev.k][0]} → ${t[0]}</p>`:'<p class="sub" style="margin:0">今のランク</p>'}
+  <div style="font-size:44px;font-weight:700;line-height:1.3;color:${t[2]}">${t[0]}</div>
+  ${nx?`<div style="height:12px;background:var(--soft);border-radius:6px;overflow:hidden;margin:8px 0"><div style="height:100%;width:${f*100}%;background:${t[2]}"></div></div>
+  <p class="sub" style="margin:0">${nx[0]}まで あと${f1(Math.max(.1,hi-R.v))}秒（直近3回のベスト ${f1(R.v)}秒／40秒）</p>`:`<p style="margin:0">5本とも${rec.p.sec}秒保てました。設定で秒数を上げて、次のシーズンへ進めます。</p>`}
+  ${B.length?`<p style="margin:12px 0 0;font-weight:700">自己ベスト更新：${B.join('、')}</p>`:''}</div>`;
+}
+function shareCanvas(N,C){
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const BG='#e8eef3',INK='#15222f',SUB='#4c5f70',LINE='#c3d0da',SOFT='#d6e1e9',FF='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+  const font=(w,px)=>g.font=`${w} ${px}px ${FF}`,txt=(t,x,y,c=INK,al='left')=>{g.fillStyle=c;g.textAlign=al;g.fillText(t,x,y)};
+  g.fillStyle=BG;g.fillRect(0,0,W,H);
+  const R=N.filter(r=>!why(r)&&ok(total(r))),last=R[R.length-1],rk=rankAt(last),t=TIERS[rk.k],nx=TIERS[rk.k+1],M=80;
+  font(700,40);txt(`${jpName(C.note)}のリップロール ${C.sec}秒×5本`,M,110,SUB);
+  // エンブレム
+  const cx=W/2,cy=430,rad=170;g.save();g.translate(cx,cy);g.beginPath();for(let i=0;i<6;i++){const a=-Math.PI/2+i*Math.PI/3;g.lineTo(Math.cos(a)*rad,Math.sin(a)*rad)}g.closePath();g.fillStyle=t[2];g.fill();
+  g.beginPath();for(let i=0;i<6;i++){const a=-Math.PI/2+i*Math.PI/3;g.lineTo(Math.cos(a)*rad*.78,Math.sin(a)*rad*.78)}g.closePath();g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=8;g.stroke();
+  font(700,120);g.fillStyle='#fff';g.textAlign='center';g.fillText(String(rk.k+1),0,44);g.restore();
+  font(700,96);txt(t[0],cx,720,t[2],'center');
+  // ランクの道のり
+  const y=820,x0=M+20,x1=W-M-20,step=(x1-x0)/5;
+  g.strokeStyle=LINE;g.lineWidth=6;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();
+  g.strokeStyle=t[2];g.beginPath();g.moveTo(x0,y);g.lineTo(x0+step*rk.k,y);g.stroke();
+  TIERS.forEach((q,i)=>{const x=x0+step*i;g.beginPath();g.arc(x,y,i===rk.k?20:12,0,7);g.fillStyle=i<=rk.k?q[2]:SOFT;g.fill();font(i===rk.k?700:400,26);txt(q[0],x,y+58,i===rk.k?INK:SUB,'center')});
+  font(400,36);txt(nx?`${nx[0]}まで あと${f1(Math.max(.1,nx[1]-rk.v))}秒`:'全ランク制覇',cx,960,INK,'center');
+  // 歩み
+  const firstK=tierOf(total(R[0])),pb=Math.max(...R.map(total));
+  font(400,34);txt(`${dstr(R[0].ts)}　${TIERS[firstK][0]}からスタート`,M,1070,SUB);
+  txt(`${dstr(last.ts)}　${t[0]}（${R.length}回目）`,M,1124,INK);
+  txt(`自己ベスト　5本の合計 ${f1(pb)}秒／40秒`,M,1178,SUB);
+  font(400,28);txt('5本の合計で保てた秒数でランクを決めています。自分用の記録です',M,H-60,SUB);
+  return cv;
+}
+function shareView(N,C){
+  const el=$('#pHist'),cv=shareCanvas(N,C);
+  el.innerHTML=`<h2 style="margin-top:0">共有用の画像</h2><img src="${cv.toDataURL('image/png')}" alt="推移をまとめた画像" style="width:100%;border:1px solid var(--line);border-radius:8px">
+  <div class="btns"><button class="go" id="sh">共有する</button></div><div class="btns"><button id="sv">画像を保存する</button><button id="bk">記録に戻る</button></div>
+  <p class="sub">ランクは直近3回のベストで決まります。軽めの日や声を出したあとの記録は入っていません。</p>`;
+  const name=`liproll-${new Date().toISOString().slice(0,10)}.png`;
+  $('#sv').onclick=()=>cv.toBlob(b=>dl(b,name));$('#bk').onclick=()=>hist();
+  $('#sh').onclick=()=>cv.toBlob(async b=>{const f=new File([b],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else dl(b,name)});
+  scrollTo(0,0);
+}
 function hist(){
   const R=db.recs,C=cfg(),N=R.filter(r=>r.p&&r.p.note===C.note&&r.p.sec===C.sec),el=$('#pHist'),io=`<h2>方式の設定</h2><p class="sub">変えると、新しい方式として別に比べます。</p>${[['note','ロングトーンの高さ',[...Array(16)].map((_,i)=>66+i),jpName],['sec','秒数',[...Array(11)].map((_,i)=>5+i),v=>v+'秒'],['start','急上昇の始まり',[...Array(13)].map((_,i)=>60+i),jpName]].map(([k,t,o,f])=>`<label class="row" style="justify-content:space-between">${t}<select data-c="${k}" style="font:inherit;min-height:44px;padding:4px 8px">${o.map(v=>`<option value="${v}" ${v===C[k]?'selected':''}>${f(v)}</option>`).join('')}</select></label>`).join('')}<h2>書き出し</h2><p>記録はこのブラウザの中だけにあります。ときどき書き出してください。</p><div class="btns">${R.length?'<button id="ex">書き出す</button>':''}<button id="ij">読み込む</button></div><input type="file" id="fj" accept=".json,application/json" hidden>`;
-  el.innerHTML=msgHtml()+(R.length?`<p class="sub" style="margin-top:0">${jpName(C.note)}・${C.sec}秒の方式の記録だけを表示しています。白抜きの点は、軽めの日や声を出したあとの記録です。</p>${N.length?'':'<p>この方式の記録はまだありません。</p>'}<h2>筋力：頂点の高さ（${jpName(C.note)}から何半音上か）</h2>${chart(N,r=>tok(r,'peak')?tn(r).peak-r.p.note:NaN,'半音',1)}
+  el.innerHTML=msgHtml()+(R.length?`<p class="sub" style="margin-top:0">${jpName(C.note)}・${C.sec}秒の方式の記録だけを表示しています。白抜きの点は、軽めの日や声を出したあとの記録です。</p>${N.length?'':'<p>この方式の記録はまだありません。</p>'}${N.some(r=>!why(r)&&ok(total(r)))?'<div class="btns"><button id="sp">共有用の画像を作る</button></div>':''}<h2>筋力：頂点の高さ（${jpName(C.note)}から何半音上か）</h2>${chart(N,r=>tok(r,'peak')?tn(r).peak-r.p.note:NaN,'半音',1)}
   <h2>持久力：${C.sec}秒保てた本数（5本中）</h2>${chart(N,r=>tok(r,'full')?tn(r).full:NaN,'本',0)}
   <h2>持久力：ロングトーンの音程の下がり（¢）</h2>${chart(N,r=>tok(r,'sag')?tn(r).sag:NaN,'¢',0)}
   <h2>持久力：連続上昇の頂点の動き（半音）</h2>${chart(N,r=>tok(r,'fade')?tn(r).fade:NaN,'半音',1)}
   <h2>速さ（参考、半音/秒）</h2>${chart(N,r=>tok(r,'vel')?tn(r).vel:NaN,'半音/秒',0)}
   <h2>一覧</h2><table><thead><tr><th scope="col">日時</th><th scope="col">頂点</th><th scope="col">保てた</th><th scope="col">下がり</th><th scope="col">体感</th><th></th></tr></thead><tbody>${[...R].reverse().map(r=>`<tr><td>${clk(r.ts)}${true?`<br><span class="sub">${[PLACES[place(r)],why(r),rested(r)?'':'前日もやった',r.tired!=null?TIRED[r.tired]:'',r.left?'次の日に残った':''].filter(Boolean).join('、')}</span>`:''}</td>${r.p?`<td>${tn(r).nb?jpName(tn(r).peak):'—'}</td><td>${tn(r).n?tn(r).full+'/'+tn(r).n:'—'}</td><td>${tn(r).n?sg(tn(r).sag,0):'—'}</td>`:'<td colspan="3" class="sub">旧方式</td>'}<td>${r.feel==null?'—':r.feel+'%'}</td><td><button data-o="${r.ts}">開く</button> <button data-d="${r.ts}">消す</button></td></tr>`).join('')}</tbody></table>`:'<h2 style="margin-top:0">まだ記録がありません</h2><p>「録る」でリップロールを録ると、ここに推移が出ます。</p>')+io;
+  if($('#sp'))$('#sp').onclick=()=>shareView(N,C);
   el.querySelectorAll('[data-c]').forEach(x=>x.onchange=()=>{db.cfg={...C,[x.dataset.c]:+x.value};save();hist()});
   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>result(R.find(r=>r.ts==b.dataset.o)));
   el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.textContent==='消す'){b.textContent='本当に消す';setTimeout(()=>b.textContent='消す',3000);return}db.recs=R.filter(r=>r.ts!=b.dataset.d);save();hist()});
