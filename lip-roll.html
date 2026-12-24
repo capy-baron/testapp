@@ -175,17 +175,20 @@ function analyze(tr){
     lowN:v.length?[...v].sort((a,b)=>a-b)[Math.floor(v.length*.03)]:NaN,highN:v.length?[...v].sort((a,b)=>a-b)[Math.floor(v.length*.97)]:NaN};
 }
 const DEF={note:74,sec:8,start:69};
-function train(A,p){ // p: {note:ロングトーンの高さ, sec:秒数, start:急上昇の始まり}
+function train(A,p,L){ // p: {note:ロングトーンの高さ, sec:秒数, start:急上昇の始まり}
   const y=A.y,T=[];
   for(const x of A.longs){if(Math.abs(x.m-p.note)>1)continue;
     const i0=Math.round(x.a/STEP),e0=i0+25,e1=i0+75,early=median(y.slice(e0,e1));if(!Number.isFinite(early))continue;
     let k=e1,gap=0;for(;k<y.length&&(k-i0)*STEP<p.sec;k++){if(!Number.isFinite(y[k])){if(++gap>=5)break;continue}gap=0;if(Math.abs(med(y,k,7)-early)>.5)break}
     const kept=Math.min(p.sec,(k-gap-i0)*STEP),ke=i0+Math.round(kept/STEP)-5,sag=kept>=2.5?(median(y.slice(ke-50,ke))-early)*100:NaN;
     const w=[];for(let j=e0;j<ke;j++)if(Number.isFinite(A.raw[j])&&Number.isFinite(y[j]))w.push(Math.abs(A.raw[j]-med(y,j,7))*100);
-    T.push({a:x.a,m:early,kept,full:kept>=p.sec-.3,sag,wob:median(w)})}
+    const dlv=L&&kept>=2.5?median(L.slice(ke-50,ke))-median(L.slice(e0,e1)):NaN;
+    // 音程が下がった本だけ、音量の変化で見分ける：息が減ると音量も下がる
+    const why=!(sag<-20)?'keep':dlv<=-3?'breath':'muscle';
+    T.push({a:x.a,m:early,kept,full:kept>=p.sec-.3,sag,wob:median(w),dlv,why})}
   const T5=T.slice(0,5),B=A.burst;
   return {T,T5,n:T5.length,kept:median(T5.map(t=>t.kept)),full:T5.filter(t=>t.full).length,sag:median(T5.map(t=>t.sag)),wob:median(T5.map(t=>t.wob)),
-    nb:B.length,peak:median(B.map(x=>x.hi)),vel:median(B.map(x=>x.h/x.t)),fade:A.fade,lo:median(B.map(x=>x.lo))};
+    nBreath:T5.filter(t=>t.why==='breath').length,nMuscle:T5.filter(t=>t.why==='muscle').length,dlv:median(T5.map(t=>t.dlv)),nb:B.length,peak:median(B.map(x=>x.hi)),vel:median(B.map(x=>x.h/x.t)),fade:A.fade,lo:median(B.map(x=>x.lo))};
 }
 </script>
 <script>
@@ -197,7 +200,7 @@ const ok=Number.isFinite,f1=x=>ok(x)?x.toFixed(1):'—',sg=(x,d=1)=>ok(x)?(+x.to
 const dstr=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`},clk=t=>{const d=new Date(t);return `${dstr(t)} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
 const TIRED=['楽だった','少し疲れた','かなり疲れた'];
 const cache=new WeakMap(),an=r=>{if(!cache.has(r))cache.set(r,analyze(r.tr));return cache.get(r)};
-const tc=new WeakMap(),tn=r=>{if(!r.p)return null;if(!tc.has(r))tc.set(r,train(an(r),r.p));return tc.get(r)};
+const tc=new WeakMap(),tn=r=>{if(!r.p)return null;if(!tc.has(r))tc.set(r,train(an(r),r.p,r.tr.l));return tc.get(r)};
 const cfg=()=>({...DEF,...(db.cfg||{})});
 const rested=r=>!db.recs.some(o=>o!==r&&o.ts<r.ts&&r.ts-o.ts<20*36e5);
 function msgHtml(){if(!alertMsg)return'';const m=alertMsg;alertMsg='';return `<p class="msg" role="alert">${m}</p>`}
@@ -260,12 +263,12 @@ async function start(){
   R.end=end;$('#rE').onclick=()=>end();$('#rC').onclick=()=>{if(close())show('Home')};
   R.iv=setInterval(()=>{const l=F[F.length-1],s=Math.floor(l?l.t:0);$('#rT').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
     const L10=F.slice(-10),vo=L10.filter(f=>ok(f.m)&&f.lv>-48),v=vo.length>5?'声が入っています':'';if($('#rV').textContent!==v)$('#rV').textContent=v;
-    const t=l?l.t:0,C=cfg(),near=vo.length>5&&Math.abs(median(vo.map(f=>f.m))-C.note)<=1;if(near){if(R.nr==null||t-R.lastN>.3)R.nr=t;R.lastN=t}
-    const el=t-R.nr,d=near&&(R.n5??0)<5?(el<C.sec?`${jpName(C.note)} 残り ${Math.ceil(C.sec-el)}秒`:'OK、切ってください'):'';
+    const t=l?l.t:0,C=cfg(),near=vo.length>5&&Math.abs(median(vo.map(f=>f.m))-C.note)<=1;if(near){if(R.nr==null||t-R.lastN>.3){R.nr=t;R.allow=(R.n5??0)<5}R.lastN=t}const inTone=R.lastN!=null&&t-R.lastN<=.3&&R.allow;
+    const el=t-R.nr,d=near&&R.allow?(el<C.sec?`${jpName(C.note)} 残り ${Math.ceil(C.sec-el)}秒`:'OK、切ってください'):'';
     if($('#rD').textContent!==d)$('#rD').textContent=d;
-    if(++R.k%5)return;const A=analyze(pack(F)),TR=train(A,cfg()),nl=R.n5=TR.n,nb=A.burst.length>=7?7:nl>=5?A.nowB:0,lt=TR.T[TR.T.length-1];
+    if(++R.k%5)return;const A=analyze(pack(F)),TR=train(A,cfg(),pack(F).l),nl=R.n5=TR.n,nb=A.burst.length>=7?7:nl>=5?A.nowB:0,lt=TR.T[TR.T.length-1];
     $('#gL b').textContent=`${nl}/5`;$('#gR b').textContent=`${Math.min(nb,7)}/7`;$('#gL').className=nl<5?'on':'';$('#gR').className=nl>=5&&nb<7?'on':'';
-    const n=nl<5?(nl&&lt?`${nl}本目：${lt.full?'最後まで保てました':lt.kept.toFixed(1)+'秒で崩れました'}`:`${jpName(cfg().note)}で${cfg().sec}秒伸ばします`)+`<br><span class="sub">${jpName(cfg().note)}の前後1半音だけを数えます</span>`:nb<7?(A.nowB&&A.nowB<7?`今の組：${A.nowB}回目。間を2秒以上あけると数え直します`:'次は続けて7回、急上昇します'):'比べる分は終わりです。あとは自由に。';
+    const n=nl<5||inTone?(nl&&lt&&!inTone?`${nl}本目：${lt.full?'最後まで保てました':lt.kept.toFixed(1)+'秒で崩れました'}`:`${jpName(cfg().note)}で${cfg().sec}秒伸ばします`)+`<br><span class="sub">${jpName(cfg().note)}の前後1半音だけを数えます</span>`:nb<7?(A.nowB&&A.nowB<7?`今の組：${A.nowB}回目。間を2秒以上あけると数え直します`:'次は続けて7回、急上昇します'):'比べる分は終わりです。あとは自由に。';
     if($('#rN').innerHTML!==n)$('#rN').innerHTML=n},100);R.k=0;
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur)cur.end('画面を離れたので、そこまでを記録しました。')});
@@ -329,7 +332,7 @@ function result(rec){
   ${T&&!why(rec)?rankCard(rec):''}
   ${T?`<p class="sub">${jpName(T.p.note)}・${T.p.sec}秒の方式　${rested(rec)?'前日は休み':'前日（20時間以内）にもやった日'}</p>
   <div class="two"><div><h2>筋力</h2>${T.nb?`<div class="num">${jpName(T.peak)}</div><p class="sub">連続上昇の頂点（中央値）<br>${T.nb<7?'7回に届かないので比べません':cmp(rec,'peak','半音')}</p>`:'<p>連続上昇がありません。</p>'}</div>
-  <div><h2>持久力（保つ）</h2>${T.n?`<div class="num">${T.full}<small>/${T.n}本</small></div><p class="sub">${T.p.sec}秒保てた本数<br>音程の下がり ${sg(T.sag,0)}¢${T.n<5?'<br>5本に届かないので比べません':cmp(rec,'sag','¢',0)?'<br>'+cmp(rec,'sag','¢',0):''}</p>`:`<p>${jpName(T.p.note)}のロングトーンがありません。</p>`}</div>
+  <div><h2>持久力（保つ）</h2>${T.n?`<div class="num">${T.full}<small>/${T.n}本</small></div><p class="sub">${T.p.sec}秒保てた本数<br>音程の下がり ${sg(T.sag,0)}¢<br>${T.nBreath+T.nMuscle?`下がった${T.nBreath+T.nMuscle}本のうち 息寄り${T.nBreath}・筋寄り${T.nMuscle}`:'音程は下がっていません'}${T.n<5?'<br>5本に届かないので比べません':cmp(rec,'sag','¢',0)?'<br>'+cmp(rec,'sag','¢',0):''}</p>`:`<p>${jpName(T.p.note)}のロングトーンがありません。</p>`}</div>
   <div><h2>持久力（繰り返す）</h2>${ok(T.fade)?`<div class="num">${sg(T.fade)}<small>半音</small></div><p class="sub">連続上昇で頂点が動いた幅<br>${T.nb<7?'':cmp(rec,'fade','半音')}</p>`:'<p>—</p>'}</div>
   <div><h2>速さ（参考）</h2>${ok(T.vel)?`<div class="num">${Math.round(T.vel)}<small>半音/秒</small></div><p class="sub">上昇の速さ（中央値）</p>`:'<p>—</p>'}</div></div>
   ${ok(T.lo)&&Math.abs(T.lo-T.p.start)>2?`<p class="msg">急上昇の始まりが${jpName(T.lo)}で、目安の${jpName(T.p.start)}から離れていました。頂点や速さは比べにくくなります。</p>`:''}`
@@ -343,7 +346,7 @@ function result(rec){
   <h2>内訳</h2><dl>
   <div><dt>使った高さ</dt><dd>${jpName(A.lowN)}〜${jpName(A.highN)}<small>自然に使った範囲。上限ではありません</small></dd></div>
   <div><dt>練習量</dt><dd>声を出した時間 ${Math.round(A.sec)}秒<small>調子の比較には使いません</small></dd></div>
-  ${T&&T.n?`<div><dt>${jpName(T.p.note)}の5本</dt><dd>${T.T5.map((t,i)=>`${'①②③④⑤'[i]} ${t.full?'○':f1(t.kept)+'秒'}`).join('　')}<small>音程の揺れ ${f1(T.wob)}¢（中央値）。○は${T.p.sec}秒保てた本</small></dd></div>`:''}
+  ${T&&T.n?`<div><dt>${jpName(T.p.note)}の5本</dt><dd>${T.T5.map((t,i)=>`${'①②③④⑤'[i]} ${t.full?'○':f1(t.kept)+'秒'} <span class="sub" style="white-space:nowrap">${sg(t.sag,0)}¢・音量${sg(t.dlv,0)}dB</span> ${{keep:'',breath:'<b style="white-space:nowrap">息寄り</b>',muscle:'<b style="white-space:nowrap">筋寄り</b>'}[t.why]}`).join('<br>')}<small>○は${T.p.sec}秒保てた本。音程が20¢以上下がった本のうち、音量も3dB以上下がったものを「息寄り」、音量が保てていたものを「筋寄り」としています。音程の揺れ ${f1(T.wob)}¢（中央値）</small></dd></div>`:''}
   ${A.longs.length?`<div><dt>ロングトーン全体</dt><dd>${A.longs.length}本<small>${A.longs.map(x=>`${jpName(x.m)} ${f1(x.hold)}秒`).join('、')}</small></dd></div>
     <div><dt>途切れ</dt><dd>${A.cut}回<small>ロングトーン中の0.06〜0.3秒の切れ目</small></dd></div>`:''}
   ${A.burst.length?`<div><dt>連続上昇</dt><dd>${A.burst.length}回<small>${jpName(median(A.burst.map(x=>x.lo)))}から、幅 ${f1(A.height)}半音（中央値）</small></dd></div>`:''}</dl>
