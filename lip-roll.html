@@ -174,7 +174,7 @@ function analyze(tr){
     height:median(B7.map(x=>x.h)),speed:median(B7.map(x=>x.t)),fade:B7.length>=4?(B7[B7.length-2].hi+B7[B7.length-1].hi-B7[0].hi-B7[1].hi)/2:NaN,
     lowN:v.length?[...v].sort((a,b)=>a-b)[Math.floor(v.length*.03)]:NaN,highN:v.length?[...v].sort((a,b)=>a-b)[Math.floor(v.length*.97)]:NaN};
 }
-const DEF={note:74,sec:8,start:69};
+const DEF={note:74,sec:8,start:69,low:65};
 function train(A,p,L){ // p: {note:ロングトーンの高さ, sec:秒数, start:急上昇の始まり}
   const y=A.y,T=[];
   for(const x of A.longs){if(Math.abs(x.m-p.note)>1)continue;
@@ -223,8 +223,11 @@ function home(){
   <p style="margin-top:16px"><b>ロングトーン：${jpName(cfg().note)}で${cfg().sec}秒を5本。</b>画面のカウントが0になったら切ってください。</p>
   <p><b>急上昇：${jpName(cfg().start)}あたりから、続けて7回</b>（間は2秒以内）。そのあとは自由です。</p>
   <div class="btns"><button id="pl">${jpName(cfg().note)}を聞く</button></div>
-  <div class="btns"><button id="im">録音ファイルを読み込む</button></div><input type="file" id="fi" accept="audio/*,.m4a,.wav,.mp3" hidden>`;
-  $('#st').onclick=start;$('#pl').onclick=()=>playNote(cfg().note);$('#im').onclick=()=>$('#fi').click();$('#fi').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+  <div class="btns"><button id="im">録音ファイルを読み込む</button></div>
+  <h2>息の測定（週1回）</h2><p>楽な高さ（${jpName(cfg().low)}あたり）で、リップロールを<b>音が揺れ始めるまで</b>1回伸ばします。かすれるまで粘らなくて大丈夫です。</p>
+  <p class="sub">${(db.breath||[]).length?`前回は${dstr(db.breath[db.breath.length-1].ts)}（${Math.floor((Date.now()-db.breath[db.breath.length-1].ts)/864e5)}日前）`:'まだ測っていません'}。メニューの前に測ります。</p>
+  <div class="btns"><button id="bt">息の測定を始める</button></div><input type="file" id="fi" accept="audio/*,.m4a,.wav,.mp3" hidden>`;
+  $('#st').onclick=()=>start('train');$('#bt').onclick=()=>start('breath');$('#pl').onclick=()=>playNote(cfg().note);$('#im').onclick=()=>$('#fi').click();$('#fi').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
   document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{pv.left=+b.dataset.l;save();home()});
 }
 async function openMic(onFrame){
@@ -252,16 +255,17 @@ function micError(e){
 }
 
 
-async function start(){
+async function start(mode){
   if(cur||busy)return;busy=true;const F=[];let m;
   try{m=await openMic(f=>{F.push(f);if(f.t>=MAX)end()})}catch(e){busy=false;alertMsg=micError(e);return show('Home')}
-  busy=false;const R=cur={};try{R.lock=await navigator.wakeLock.request('screen')}catch(e){}
+  busy=false;const R=cur={mode};$('#rG').hidden=mode==='breath';$('#rD').textContent='';$('#rN').textContent=mode==='breath'?`${jpName(cfg().low)}あたりで、揺れ始めるまで伸ばします`:'';try{R.lock=await navigator.wakeLock.request('screen')}catch(e){}
   m.track.onended=()=>end('マイクの入力が切れたので、そこまでを記録しました。');
   $('#run').hidden=false;
   const close=()=>{if(cur!==R)return false;cur=null;clearInterval(R.iv);m.close();try{R.lock&&R.lock.release()}catch(e){}$('#run').hidden=true;return true};
-  function end(note){if(!close())return;const w=m.an.wav();finish(F,Date.now(),w,note)}
+  function end(note){if(!close())return;const w=m.an.wav();(mode==='breath'?finishBreath:finish)(F,Date.now(),w,note)}
   R.end=end;$('#rE').onclick=()=>end();$('#rC').onclick=()=>{if(close())show('Home')};
   R.iv=setInterval(()=>{const l=F[F.length-1],s=Math.floor(l?l.t:0);$('#rT').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+    if(R.mode==='breath'){const L10=F.slice(-10),vv=L10.filter(f=>ok(f.m)&&f.lv>-48).length>5,t=l?l.t:0;if(vv){if(R.bs==null||t-R.bl>.3)R.bs=t;R.bl=t}const d=vv?`${(t-R.bs).toFixed(0)}秒`:'';if($('#rD').textContent!==d)$('#rD').textContent=d;return}
     const L10=F.slice(-10),vo=L10.filter(f=>ok(f.m)&&f.lv>-48),v=vo.length>5?'声が入っています':'';if($('#rV').textContent!==v)$('#rV').textContent=v;
     const t=l?l.t:0,C=cfg(),near=vo.length>5&&Math.abs(median(vo.map(f=>f.m))-C.note)<=1;if(near){if(R.nr==null||t-R.lastN>.3){R.nr=t;R.allow=(R.n5??0)<5}R.lastN=t}const inTone=R.lastN!=null&&t-R.lastN<=.3&&R.allow;
     const el=t-R.nr,d=near&&R.allow?(el<C.sec?`${jpName(C.note)} 残り ${Math.ceil(C.sec-el)}秒`:'OK、切ってください'):'';
@@ -279,6 +283,27 @@ async function load(file){
     for(let i=0;i<x.length;i+=24000){z.push(x.subarray(i,i+24000));await new Promise(r=>setTimeout(r))}
     busy=false;finish(F,Math.min(file.lastModified||Date.now(),Date.now()),null,a.duration>MAX?'5分を超えた分は読み込んでいません。':'');
   }catch(e){busy=false;alertMsg='このファイルは読み込めません。m4a、mp3、wav の録音を選んでください。';show('Home')}
+}
+function breathOf(tr,low){
+  const A=analyze(tr),T=train(A,{note:low,sec:300,start:0},tr.l).T,b=T.sort((x,y)=>y.kept-x.kept)[0];if(!b)return null;
+  const L=A.longs.find(x=>x.a===b.a);return {sec:b.kept,voice:L?L.hold:b.kept,m:b.m};
+}
+function finishBreath(F,ts,wav,note){
+  const tr=pack(F),low=cfg().low,B=breathOf(tr,low);
+  if(!B){alertMsg=`${jpName(low)}の前後で伸ばした音が見つかりませんでした。高さを確かめて、もう一度測ってください。`;return show('Home')}
+  db.breath=db.breath||[];const rec={ts,low,tr};db.breath.push(rec);save();if(note)alertMsg=note;lastWav=wav;lastTs=ts;breathResult(rec);
+}
+const bc=new WeakMap(),bo=r=>{if(!bc.has(r))bc.set(r,breathOf(r.tr,r.low));return bc.get(r)};
+function breathResult(rec){
+  const B=bo(rec),P=(db.breath||[]).filter(r=>r.ts<rec.ts&&r.low===rec.low),pv=P[P.length-1],A=an(rec);
+  $('#pResult').innerHTML=msgHtml()+`<p class="sub" style="margin:0">${clk(rec.ts)}　息の測定</p>
+  <h2>楽な高さで保てた時間</h2><div class="num" style="font-size:64px">${f1(B&&B.sec)}<small>秒</small></div>
+  <p class="sub">${B?jpName(B.m):''}で、音程が50¢ずれるか途切れるまで。${pv&&bo(pv)?`前回（${dstr(pv.ts)}）より ${sg(B.sec-bo(pv).sec)}秒`:'次からは前回との差が出ます。'}</p>
+  ${B&&B.voice-B.sec>1?`<p class="sub">声はそのあとも${f1(B.voice-B.sec)}秒ほど続いていました。</p>`:''}
+  <h2>読み方</h2><p>ここに輪状甲状筋の負荷はほとんどかかりません。hiDの「保てた時間」だけが伸びて、こちらが変わらなければ、伸びたのは高い音を支える力の方です。両方同じだけ伸びたなら、主に息の使い方が伸びています。</p>
+  <h2>全体の動き</h2>${trace(A,{})}
+  <div class="btns">${lastWav&&lastTs===rec.ts?'<button id="wv">録音を保存する</button>':''}<button id="hs">記録を見る</button></div>`;
+  if($('#wv'))$('#wv').onclick=()=>dl(new Blob([lastWav],{type:'audio/wav'}),`breath-${rec.ts}.wav`);$('#hs').onclick=()=>show('Hist');show('Result');
 }
 function finish(F,ts,wav,note){
   const tr=pack(F),A=analyze(tr);
@@ -427,13 +452,14 @@ function shareView(N,C){
   scrollTo(0,0);
 }
 function hist(){
-  const R=db.recs,C=cfg(),N=R.filter(r=>r.p&&r.p.note===C.note&&r.p.sec===C.sec),el=$('#pHist'),io=`<h2>方式の設定</h2><p class="sub">変えると、新しい方式として別に比べます。</p>${[['note','ロングトーンの高さ',[...Array(16)].map((_,i)=>66+i),jpName],['sec','秒数',[...Array(11)].map((_,i)=>5+i),v=>v+'秒'],['start','急上昇の始まり',[...Array(13)].map((_,i)=>60+i),jpName]].map(([k,t,o,f])=>`<label class="row" style="justify-content:space-between">${t}<select data-c="${k}" style="font:inherit;min-height:44px;padding:4px 8px">${o.map(v=>`<option value="${v}" ${v===C[k]?'selected':''}>${f(v)}</option>`).join('')}</select></label>`).join('')}<h2>書き出し</h2><p>記録はこのブラウザの中だけにあります。ときどき書き出してください。</p><div class="btns">${R.length?'<button id="ex">書き出す</button>':''}<button id="ij">読み込む</button></div><input type="file" id="fj" accept=".json,application/json" hidden>`;
+  const BR=db.breath||[],R=db.recs,C=cfg(),N=R.filter(r=>r.p&&r.p.note===C.note&&r.p.sec===C.sec),el=$('#pHist'),bh=BR.length?`<h2>息の測定：楽な高さで保てた時間（秒）</h2>${chart(BR,r=>bo(r)?bo(r).sec:NaN,'秒',1)}<p class="sub">${BR.slice().reverse().map(r=>`<button data-bo="${r.ts}" style="min-height:40px;margin:2px">${dstr(r.ts)} ${f1(bo(r)&&bo(r).sec)}秒</button>`).join('')}</p>`:'',io=`<h2>方式の設定</h2><p class="sub">変えると、新しい方式として別に比べます。</p>${[['note','ロングトーンの高さ',[...Array(16)].map((_,i)=>66+i),jpName],['sec','秒数',[...Array(11)].map((_,i)=>5+i),v=>v+'秒'],['start','急上昇の始まり',[...Array(13)].map((_,i)=>60+i),jpName],['low','息の測定の高さ',[...Array(15)].map((_,i)=>55+i),jpName]].map(([k,t,o,f])=>`<label class="row" style="justify-content:space-between">${t}<select data-c="${k}" style="font:inherit;min-height:44px;padding:4px 8px">${o.map(v=>`<option value="${v}" ${v===C[k]?'selected':''}>${f(v)}</option>`).join('')}</select></label>`).join('')}<h2>書き出し</h2><p>記録はこのブラウザの中だけにあります。ときどき書き出してください。</p><div class="btns">${R.length||(db.breath||[]).length?'<button id="ex">書き出す</button>':''}<button id="ij">読み込む</button></div><input type="file" id="fj" accept=".json,application/json" hidden>`;
   el.innerHTML=msgHtml()+(R.length?`<p class="sub" style="margin-top:0">${jpName(C.note)}・${C.sec}秒の方式の記録だけを表示しています。白抜きの点は、軽めの日や声を出したあとの記録です。</p>${N.length?'':'<p>この方式の記録はまだありません。</p>'}${N.some(r=>!why(r)&&ok(total(r)))?'<div class="btns"><button id="sp">共有用の画像を作る</button></div>':''}<h2>筋力：頂点の高さ（${jpName(C.note)}から何半音上か）</h2>${chart(N,r=>tok(r,'peak')?tn(r).peak-r.p.note:NaN,'半音',1)}
   <h2>持久力：${C.sec}秒保てた本数（5本中）</h2>${chart(N,r=>tok(r,'full')?tn(r).full:NaN,'本',0)}
   <h2>持久力：ロングトーンの音程の下がり（¢）</h2>${chart(N,r=>tok(r,'sag')?tn(r).sag:NaN,'¢',0)}
   <h2>持久力：連続上昇の頂点の動き（半音）</h2>${chart(N,r=>tok(r,'fade')?tn(r).fade:NaN,'半音',1)}
   <h2>速さ（参考、半音/秒）</h2>${chart(N,r=>tok(r,'vel')?tn(r).vel:NaN,'半音/秒',0)}
-  <h2>一覧</h2><table><thead><tr><th scope="col">日時</th><th scope="col">頂点</th><th scope="col">保てた</th><th scope="col">下がり</th><th scope="col">体感</th><th></th></tr></thead><tbody>${[...R].reverse().map(r=>`<tr><td>${clk(r.ts)}${true?`<br><span class="sub">${[PLACES[place(r)],why(r),rested(r)?'':'前日もやった',r.tired!=null?TIRED[r.tired]:'',r.left?'次の日に残った':''].filter(Boolean).join('、')}</span>`:''}</td>${r.p?`<td>${tn(r).nb?jpName(tn(r).peak):'—'}</td><td>${tn(r).n?tn(r).full+'/'+tn(r).n:'—'}</td><td>${tn(r).n?sg(tn(r).sag,0):'—'}</td>`:'<td colspan="3" class="sub">旧方式</td>'}<td>${r.feel==null?'—':r.feel+'%'}</td><td><button data-o="${r.ts}">開く</button> <button data-d="${r.ts}">消す</button></td></tr>`).join('')}</tbody></table>`:'<h2 style="margin-top:0">まだ記録がありません</h2><p>「録る」でリップロールを録ると、ここに推移が出ます。</p>')+io;
+  <h2>一覧</h2><table><thead><tr><th scope="col">日時</th><th scope="col">頂点</th><th scope="col">保てた</th><th scope="col">下がり</th><th scope="col">体感</th><th></th></tr></thead><tbody>${[...R].reverse().map(r=>`<tr><td>${clk(r.ts)}${true?`<br><span class="sub">${[PLACES[place(r)],why(r),rested(r)?'':'前日もやった',r.tired!=null?TIRED[r.tired]:'',r.left?'次の日に残った':''].filter(Boolean).join('、')}</span>`:''}</td>${r.p?`<td>${tn(r).nb?jpName(tn(r).peak):'—'}</td><td>${tn(r).n?tn(r).full+'/'+tn(r).n:'—'}</td><td>${tn(r).n?sg(tn(r).sag,0):'—'}</td>`:'<td colspan="3" class="sub">旧方式</td>'}<td>${r.feel==null?'—':r.feel+'%'}</td><td><button data-o="${r.ts}">開く</button> <button data-d="${r.ts}">消す</button></td></tr>`).join('')}</tbody></table>`:'<h2 style="margin-top:0">まだ記録がありません</h2><p>「録る」でリップロールを録ると、ここに推移が出ます。</p>')+bh+io;
+  el.querySelectorAll('[data-bo]').forEach(b=>b.onclick=()=>breathResult(BR.find(r=>r.ts==b.dataset.bo)));
   if($('#sp'))$('#sp').onclick=()=>shareView(N,C);
   el.querySelectorAll('[data-c]').forEach(x=>x.onchange=()=>{db.cfg={...C,[x.dataset.c]:+x.value};save();hist()});
   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>result(R.find(r=>r.ts==b.dataset.o)));
@@ -443,7 +469,7 @@ function hist(){
   $('#ij').onclick=()=>$('#fj').click();$('#fj').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text()),nums=a=>Array.isArray(a)&&a.every(ok);
     if(!Array.isArray(j.recs)||!j.recs.every(r=>r&&ok(r.ts)&&(r.feel==null||ok(r.feel))&&r.tr&&nums(r.tr.m)&&nums(r.tr.l)&&r.tr.m.length===r.tr.l.length&&analyze(r.tr).sec>0))throw 0;
     const has=new Set(R.map(r=>r.ts)),add=j.recs.filter(r=>!has.has(r.ts)).map(r=>({v:1,ts:r.ts,feel:ok(r.feel)?r.feel:null,tired:[0,1,2].includes(r.tired)?r.tired:null,left:[0,1].includes(r.left)?r.left:null,place:[0,1].includes(r.place)?r.place:0,sang:r.sang===true,light:r.light===true,tr:{m:r.tr.m,l:r.tr.l},...(r.p&&[r.p.note,r.p.sec,r.p.start].every(ok)?{v:2,p:{note:r.p.note,sec:r.p.sec,start:r.p.start}}:{})}));
-    db.recs=[...R,...add].sort((a,b)=>a.ts-b.ts);if(save())alertMsg=`${add.length}件を読み込みました。`}catch(x){alertMsg='このファイルは読み込めません。このツールで書き出した .json を選んでください。'}hist()};
+    db.recs=[...R,...add].sort((a,b)=>a.ts-b.ts);const hb=new Set((db.breath||[]).map(r=>r.ts)),ab=(Array.isArray(j.breath)?j.breath:[]).filter(r=>r&&ok(r.ts)&&ok(r.low)&&r.tr&&nums(r.tr.m)&&nums(r.tr.l)&&r.tr.m.length===r.tr.l.length&&!hb.has(r.ts)).map(r=>({ts:r.ts,low:r.low,tr:{m:r.tr.m,l:r.tr.l}}));db.breath=[...(db.breath||[]),...ab].sort((a,b)=>a.ts-b.ts);if(save())alertMsg=`${add.length+ab.length}件を読み込みました。`}catch(x){alertMsg='このファイルは読み込めません。このツールで書き出した .json を選んでください。'}hist()};
 }
 show('Home');
 </script></body></html>
