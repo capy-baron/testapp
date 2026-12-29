@@ -285,12 +285,14 @@ async function load(file){
   }catch(e){busy=false;alertMsg='このファイルは読み込めません。m4a、mp3、wav の録音を選んでください。';show('Home')}
 }
 function breathOf(tr,low){
-  const A=analyze(tr),T=train(A,{note:low,sec:300,start:0},tr.l).T,b=T.sort((x,y)=>y.kept-x.kept)[0];if(!b)return null;
-  const L=A.longs.find(x=>x.a===b.a);return {sec:b.kept,voice:L?L.hold:b.kept,m:b.m};
+  // 高さが外れていても、一番長く伸ばした音を使う
+  const A=analyze(tr),L=[...A.longs].sort((x,y)=>y.hold-x.hold)[0];if(!L)return null;
+  const b=train(A,{note:Math.round(L.m),sec:300,start:0},tr.l).T.find(x=>x.a===L.a);if(!b)return null;
+  return {sec:b.kept,voice:L.hold,m:b.m,off:Math.abs(b.m-low)>1};
 }
 function finishBreath(F,ts,wav,note){
   const tr=pack(F),low=cfg().low,B=breathOf(tr,low);
-  if(!B){alertMsg=`${jpName(low)}の前後で伸ばした音が見つかりませんでした。高さを確かめて、もう一度測ってください。`;return show('Home')}
+  if(!B){alertMsg='2秒以上伸ばした音が見つかりませんでした。スマホを近づけて、もう一度測ってください。';return show('Home')}
   db.breath=db.breath||[];const rec={ts,low,tr};db.breath.push(rec);save();if(note)alertMsg=note;lastWav=wav;lastTs=ts;breathResult(rec);
 }
 const bc=new WeakMap(),bo=r=>{if(!bc.has(r))bc.set(r,breathOf(r.tr,r.low));return bc.get(r)};
@@ -299,6 +301,7 @@ function breathResult(rec){
   $('#pResult').innerHTML=msgHtml()+`<p class="sub" style="margin:0">${clk(rec.ts)}　息の測定</p>
   <h2>楽な高さで保てた時間</h2><div class="num" style="font-size:64px">${f1(B&&B.sec)}<small>秒</small></div>
   <p class="sub">${B?jpName(B.m):''}で、音程が50¢ずれるか途切れるまで。${pv&&bo(pv)?`前回（${dstr(pv.ts)}）より ${sg(B.sec-bo(pv).sec)}秒`:'次からは前回との差が出ます。'}</p>
+  ${B&&B.off?`<p class="msg">目安の${jpName(rec.low)}から離れた高さ（${jpName(B.m)}）でした。次も同じ高さで測れば比べられます。いつもこの高さなら、「記録」の設定で息の測定の高さを${jpName(B.m)}に変えてください。</p>`:''}
   ${B&&B.voice-B.sec>1?`<p class="sub">声はそのあとも${f1(B.voice-B.sec)}秒ほど続いていました。</p>`:''}
   <h2>読み方</h2><p>ここに輪状甲状筋の負荷はほとんどかかりません。hiDの「保てた時間」だけが伸びて、こちらが変わらなければ、伸びたのは高い音を支える力の方です。両方同じだけ伸びたなら、主に息の使い方が伸びています。</p>
   <h2>全体の動き</h2>${trace(A,{})}
