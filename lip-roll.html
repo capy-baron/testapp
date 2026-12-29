@@ -287,8 +287,10 @@ async function load(file){
 function breathOf(tr,low){
   // 高さが外れていても、一番長く伸ばした音を使う
   const A=analyze(tr),L=[...A.longs].sort((x,y)=>y.hold-x.hold)[0];if(!L)return null;
-  const b=train(A,{note:Math.round(L.m),sec:300,start:0},tr.l).T.find(x=>x.a===L.a);if(!b)return null;
-  return {sec:b.kept,voice:L.hold,m:b.m,off:Math.abs(b.m-low)>1};
+  // 息の測定は、声が途切れるか、音程が1半音以上崩れるまで（細かい揺れでは止めない）
+  const y=A.y,i0=Math.round(L.a/STEP),e0=i0+25,e1=i0+75,early=median(y.slice(e0,e1));if(!Number.isFinite(early))return null;
+  let k=e1,gap=0;for(;k<y.length;k++){if(!Number.isFinite(y[k])){if(++gap>=5)break;continue}gap=0;if(Math.abs(med(y,k,7)-early)>1)break}
+  return {sec:(k-gap-i0)*STEP,voice:L.hold,m:early,off:Math.abs(early-low)>1};
 }
 function finishBreath(F,ts,wav,note){
   const tr=pack(F),low=cfg().low,B=breathOf(tr,low);
@@ -300,7 +302,7 @@ function breathResult(rec){
   const B=bo(rec),P=(db.breath||[]).filter(r=>r.ts<rec.ts&&r.low===rec.low),pv=P[P.length-1],A=an(rec);
   $('#pResult').innerHTML=msgHtml()+`<p class="sub" style="margin:0">${clk(rec.ts)}　息の測定</p>
   <h2>楽な高さで保てた時間</h2><div class="num" style="font-size:64px">${f1(B&&B.sec)}<small>秒</small></div>
-  <p class="sub">${B?jpName(B.m):''}で、音程が50¢ずれるか途切れるまで。${pv&&bo(pv)?`前回（${dstr(pv.ts)}）より ${sg(B.sec-bo(pv).sec)}秒`:'次からは前回との差が出ます。'}</p>
+  <p class="sub">${B?jpName(B.m):''}で、声が途切れるか音程が1半音以上崩れるまで。${pv&&bo(pv)?`前回（${dstr(pv.ts)}）より ${sg(B.sec-bo(pv).sec)}秒`:'次からは前回との差が出ます。'}</p>
   ${B&&B.off?`<p class="msg">目安の${jpName(rec.low)}から離れた高さ（${jpName(B.m)}）でした。次も同じ高さで測れば比べられます。いつもこの高さなら、「記録」の設定で息の測定の高さを${jpName(B.m)}に変えてください。</p>`:''}
   ${B&&B.voice-B.sec>1?`<p class="sub">声はそのあとも${f1(B.voice-B.sec)}秒ほど続いていました。</p>`:''}
   <h2>読み方</h2><p>ここに輪状甲状筋の負荷はほとんどかかりません。hiDの「保てた時間」だけが伸びて、こちらが変わらなければ、伸びたのは高い音を支える力の方です。両方同じだけ伸びたなら、主に息の使い方が伸びています。</p>
