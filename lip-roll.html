@@ -226,8 +226,8 @@ function home(){
   <div class="btns"><button id="im">録音ファイルを読み込む</button></div>
   <h2>息の測定（週1回）</h2><p>楽な高さ（${jpName(cfg().low)}あたり）で、リップロールを<b>音が揺れ始めるまで</b>1回伸ばします。かすれるまで粘らなくて大丈夫です。</p>
   <p class="sub">${(db.breath||[]).length?`前回は${dstr(db.breath[db.breath.length-1].ts)}（${Math.floor((Date.now()-db.breath[db.breath.length-1].ts)/864e5)}日前）`:'まだ測っていません'}。メニューの前に測ります。</p>
-  <div class="btns"><button id="bt">息の測定を始める</button></div><input type="file" id="fi" accept="audio/*,.m4a,.wav,.mp3" hidden>`;
-  $('#st').onclick=()=>start('train');$('#bt').onclick=()=>start('breath');$('#pl').onclick=()=>playNote(cfg().note);$('#im').onclick=()=>$('#fi').click();$('#fi').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+  <div class="btns"><button id="bl">${jpName(cfg().low)}を聞く</button><button id="bt">息の測定を始める</button></div><input type="file" id="fi" accept="audio/*,.m4a,.wav,.mp3" hidden>`;
+  $('#st').onclick=()=>start('train');$('#bt').onclick=()=>start('breath');$('#bl').onclick=()=>playNote(cfg().low);$('#pl').onclick=()=>playNote(cfg().note);$('#im').onclick=()=>$('#fi').click();$('#fi').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
   document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{pv.left=+b.dataset.l;save();home()});
 }
 async function openMic(onFrame){
