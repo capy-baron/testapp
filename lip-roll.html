@@ -219,7 +219,7 @@ function playNote(m){ // 音声ファイルとして鳴らす（iPhoneで確実�
 function home(){
   const last=db.lastExport||(db.recs[0]&&db.recs[0].ts),old=db.recs.length&&Date.now()-last>14*864e5,pv=db.recs[db.recs.length-1],ask=pv&&pv.left==null&&new Date(pv.ts).toDateString()!==new Date().toDateString();
   $('#pHome').innerHTML=msgHtml()+(old?'<p class="msg">2週間以上、記録を書き出していません。「記録」の一番下から書き出せます。</p>':'')+(ask?`<h2 style="margin-top:0">前回（${dstr(pv.ts)}）の疲れは、次の日に残りましたか？</h2><div class="btns"><button data-l="0">残らなかった</button><button data-l="1">残った</button></div>`:'')+
-  `<button class="go" id="st">録り始める</button>
+  `${db.recs.length?`<div class="btns" style="margin-top:0"><button id="lr">前回の結果を見る（${dstr(db.recs[db.recs.length-1].ts)}）</button></div>`:''}<button class="go" id="st">録り始める</button>
   <p style="margin-top:16px"><b>ロングトーン：${jpName(cfg().note)}で${cfg().sec}秒を5本。</b>画面のカウントが0になったら切ってください。</p>
   <p><b>急上昇：${jpName(cfg().start)}あたりから、続けて7回</b>（間は2秒以内）。そのあとは自由です。</p>
   <div class="btns"><button id="pl">${jpName(cfg().note)}を聞く</button></div>
@@ -227,7 +227,7 @@ function home(){
   <h2>息の測定（週1回）</h2><p>楽な高さ（${jpName(cfg().low)}あたり）で、リップロールを<b>音が揺れ始めるまで</b>1回伸ばします。かすれるまで粘らなくて大丈夫です。</p>
   <p class="sub">${(db.breath||[]).length?`前回は${dstr(db.breath[db.breath.length-1].ts)}（${Math.floor((Date.now()-db.breath[db.breath.length-1].ts)/864e5)}日前）`:'まだ測っていません'}。メニューの前に測ります。</p>
   <div class="btns"><button id="bl">${jpName(cfg().low)}を聞く</button><button id="bt">息の測定を始める</button></div><input type="file" id="fi" accept="audio/*,.m4a,.wav,.mp3" hidden>`;
-  $('#st').onclick=()=>start('train');$('#bt').onclick=()=>start('breath');$('#bl').onclick=()=>playNote(cfg().low);$('#pl').onclick=()=>playNote(cfg().note);$('#im').onclick=()=>$('#fi').click();$('#fi').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+  $('#st').onclick=()=>start('train');if($('#lr'))$('#lr').onclick=()=>result(db.recs[db.recs.length-1]);$('#bt').onclick=()=>start('breath');$('#bl').onclick=()=>playNote(cfg().low);$('#pl').onclick=()=>playNote(cfg().note);$('#im').onclick=()=>$('#fi').click();$('#fi').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
   document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{pv.left=+b.dataset.l;save();home()});
 }
 async function openMic(onFrame){
@@ -419,30 +419,51 @@ function rankCard(rec){
   <p class="sub" style="margin:0">${nx[0]}まで あと${f1(Math.max(.1,hi-R.v))}秒（直近3回のベスト ${f1(R.v)}秒／40秒）</p>`:`<p style="margin:0">5本とも${rec.p.sec}秒保てました。設定で秒数を上げて、次のシーズンへ進めます。</p>`}
   ${B.length?`<p style="margin:12px 0 0;font-weight:700">自己ベスト更新：${B.join('、')}</p>`:''}</div>`;
 }
+// [名前, 値, 表示, 大きいほど良いか, 同じとみなす幅]
+const METRICS=[
+ ['5本の合計',r=>total(r),v=>f1(v)+'秒',1,.3],
+ ['8秒保てた本数',r=>tok(r,'full')?tn(r).full:NaN,v=>v+'本',1,.5],
+ ['音程の下がり',r=>tok(r,'sag')?tn(r).sag:NaN,v=>sg(v,0)+'¢',1,4],
+ ['頂点の高さ',r=>tok(r,'peak')?tn(r).peak:NaN,v=>jpName(v),1,.3],
+ ['頂点の落ち方',r=>tok(r,'fade')?tn(r).fade:NaN,v=>sg(v)+'半音',1,.3],
+ ['上昇の速さ',r=>tok(r,'vel')?tn(r).vel:NaN,v=>Math.round(v)+'',1,3]];
+function rows(N){
+  const R=N.filter(r=>!why(r)),out=METRICS.map(([k,f,fm,up,eps])=>{const P=R.map(r=>({t:r.ts,v:f(r)})).filter(p=>ok(p.v));if(!P.length)return null;
+    const a=P[0].v,b=P[P.length-1].v,d=(b-a)*(up?1:-1);return {k,a:fm(a),b:fm(b),s:P.map(p=>p.v),dir:P.length<2||Math.abs(b-a)<eps?0:d>0?1:-1}}).filter(Boolean);
+  return out;
+}
+function spark(v,w=72,h=26){if(v.length<2)return'';const lo=Math.min(...v),hi=Math.max(...v),X=i=>3+i*(w-6)/(v.length-1),Y=x=>hi===lo?h/2:h-4-(x-lo)/(hi-lo)*(h-8);
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${v.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x).toFixed(1)).join('')}" fill="none" stroke="var(--voice)" stroke-width="2"/><circle cx="${X(v.length-1)}" cy="${Y(v[v.length-1])}" r="3" fill="var(--voice)"/></svg>`}
+function overview(N){
+  const R=N.filter(r=>!why(r)),Q=rows(N);if(!R.length)return'';const rk=rankAt(R[R.length-1]),t=TIERS[rk.k];
+  const arrow=d=>d>0?'<span style="color:var(--voice);font-weight:700">↑</span>':d<0?'<span style="color:var(--lost);font-weight:700">↓</span>':'<span class="sub">→</span>';
+  return `<div style="border:1.5px solid var(--line);border-radius:8px;padding:12px 12px 8px;margin-bottom:8px">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:22px;color:${t[2]}">${t[0]}</b><span class="sub">${dstr(R[0].ts)}〜${dstr(R[R.length-1].ts)}・${R.length}回</span></div>
+  <table style="font-size:14px;margin-top:4px"><thead><tr><th scope="col">項目</th><th scope="col" style="text-align:right">最初</th><th></th><th scope="col" style="text-align:right">最新</th><th scope="col"><span class="sub" style="font-size:12px">推移</span></th></tr></thead><tbody>
+  ${Q.map(q=>`<tr><td style="padding:7px 0">${q.k}</td><td class="sub" style="padding:7px 2px">${q.a}</td><td style="padding:7px 2px;text-align:center">${arrow(q.dir)}</td><td style="padding:7px 2px;font-weight:700">${q.b}</td><td style="padding:2px 0 0 6px;text-align:right">${spark(q.s)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
 function shareCanvas(N,C){
   const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
-  const BG='#e8eef3',INK='#15222f',SUB='#4c5f70',LINE='#c3d0da',SOFT='#d6e1e9',FF='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+  const BG='#e8eef3',INK='#15222f',SUB='#4c5f70',LINE='#c3d0da',BLUE='#1d6bb3',RED='#bf4f12',FF='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
   const font=(w,px)=>g.font=`${w} ${px}px ${FF}`,txt=(t,x,y,c=INK,al='left')=>{g.fillStyle=c;g.textAlign=al;g.fillText(t,x,y)};
   g.fillStyle=BG;g.fillRect(0,0,W,H);
-  const R=N.filter(r=>!why(r)&&ok(total(r))),last=R[R.length-1],rk=rankAt(last),t=TIERS[rk.k],nx=TIERS[rk.k+1],M=80;
-  font(700,40);txt(`${jpName(C.note)}のリップロール ${C.sec}秒×5本`,M,110,SUB);
-  // エンブレム
-  const cx=W/2,cy=430,rad=170;g.save();g.translate(cx,cy);g.beginPath();for(let i=0;i<6;i++){const a=-Math.PI/2+i*Math.PI/3;g.lineTo(Math.cos(a)*rad,Math.sin(a)*rad)}g.closePath();g.fillStyle=t[2];g.fill();
-  g.beginPath();for(let i=0;i<6;i++){const a=-Math.PI/2+i*Math.PI/3;g.lineTo(Math.cos(a)*rad*.78,Math.sin(a)*rad*.78)}g.closePath();g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=8;g.stroke();
-  font(700,120);g.fillStyle='#fff';g.textAlign='center';g.fillText(String(rk.k+1),0,44);g.restore();
-  font(700,96);txt(t[0],cx,720,t[2],'center');
-  // ランクの道のり
-  const y=820,x0=M+20,x1=W-M-20,step=(x1-x0)/5;
-  g.strokeStyle=LINE;g.lineWidth=6;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();
-  g.strokeStyle=t[2];g.beginPath();g.moveTo(x0,y);g.lineTo(x0+step*rk.k,y);g.stroke();
-  TIERS.forEach((q,i)=>{const x=x0+step*i;g.beginPath();g.arc(x,y,i===rk.k?20:12,0,7);g.fillStyle=i<=rk.k?q[2]:SOFT;g.fill();font(i===rk.k?700:400,26);txt(q[0],x,y+58,i===rk.k?INK:SUB,'center')});
-  font(400,36);txt(nx?`${nx[0]}まで あと${f1(Math.max(.1,nx[1]-rk.v))}秒`:'全ランク制覇',cx,960,INK,'center');
-  // 歩み
-  const firstK=tierOf(total(R[0])),pb=Math.max(...R.map(total));
-  font(400,34);txt(`${dstr(R[0].ts)}　${TIERS[firstK][0]}からスタート`,M,1070,SUB);
-  txt(`${dstr(last.ts)}　${t[0]}（${R.length}回目）`,M,1124,INK);
-  txt(`自己ベスト　5本の合計 ${f1(pb)}秒／40秒`,M,1178,SUB);
-  font(400,28);txt('5本の合計で保てた秒数でランクを決めています。自分用の記録です',M,H-60,SUB);
+  const R=N.filter(r=>!why(r)),Q=rows(N),rk=rankAt(R[R.length-1]),t=TIERS[rk.k],M=72;
+  // 見出し
+  font(700,40);txt(`リップロール ${jpName(C.note)}・${C.sec}秒×5本`,M,130,SUB);
+  font(700,120);txt(t[0],M,270,t[2]);
+  font(400,36);txt(`${dstr(R[0].ts)} 〜 ${dstr(R[R.length-1].ts)}　${R.length}回の記録`,M,336,SUB);
+  // 表：残りの高さに合わせて行の高さを決め、上下の余白をそろえる
+  const head=430,foot=90,rh=Math.min(150,(H-head-foot)/Q.length),top=head+((H-head-foot)-rh*Q.length)/2+30;
+  const cA=M+400,cL=W-M-250,cS=W-M-190;
+  font(400,30);txt('最初',cA,top-24,SUB,'right');txt('最新',cL,top-24,SUB,'right');txt('推移',cS,top-24,SUB);
+  Q.forEach((q,i)=>{const y0=top+i*rh,y=y0+rh*.6;g.strokeStyle=LINE;g.lineWidth=2;g.beginPath();g.moveTo(M,y0);g.lineTo(W-M,y0);g.stroke();
+    font(400,40);txt(q.k,M,y);font(400,36);txt(q.a,cA,y,SUB,'right');
+    font(700,48);txt(q.dir>0?'↑':q.dir<0?'↓':'→',cA+44,y,q.dir>0?BLUE:q.dir<0?RED:SUB,'center');
+    font(700,44);txt(q.b,cL,y,INK,'right');
+    if(q.s.length>1){const v=q.s,lo=Math.min(...v),hi=Math.max(...v),w=190,h=rh*.46,X=k=>cS+k*w/(v.length-1),Y=x=>y0+rh*.27+(hi===lo?h/2:h-(x-lo)/(hi-lo)*h);
+      g.strokeStyle=BLUE;g.lineWidth=5;g.lineJoin='round';g.beginPath();v.forEach((x,k)=>k?g.lineTo(X(k),Y(x)):g.moveTo(X(k),Y(x)));g.stroke();g.fillStyle=BLUE;g.beginPath();g.arc(X(v.length-1),Y(v[v.length-1]),9,0,7);g.fill()}});
+  g.strokeStyle=LINE;g.beginPath();g.moveTo(M,top+Q.length*rh);g.lineTo(W-M,top+Q.length*rh);g.stroke();
   return cv;
 }
 function shareView(N,C){
@@ -458,7 +479,7 @@ function shareView(N,C){
 }
 function hist(){
   const BR=db.breath||[],R=db.recs,C=cfg(),N=R.filter(r=>r.p&&r.p.note===C.note&&r.p.sec===C.sec),el=$('#pHist'),bh=BR.length?`<h2>息の測定：楽な高さで保てた時間（秒）</h2>${chart(BR,r=>bo(r)?bo(r).sec:NaN,'秒',1)}<p class="sub">${BR.slice().reverse().map(r=>`<button data-bo="${r.ts}" style="min-height:40px;margin:2px">${dstr(r.ts)} ${f1(bo(r)&&bo(r).sec)}秒</button>`).join('')}</p>`:'',io=`<h2>方式の設定</h2><p class="sub">変えると、新しい方式として別に比べます。</p>${[['note','ロングトーンの高さ',[...Array(16)].map((_,i)=>66+i),jpName],['sec','秒数',[...Array(11)].map((_,i)=>5+i),v=>v+'秒'],['start','急上昇の始まり',[...Array(13)].map((_,i)=>60+i),jpName],['low','息の測定の高さ',[...Array(15)].map((_,i)=>55+i),jpName]].map(([k,t,o,f])=>`<label class="row" style="justify-content:space-between">${t}<select data-c="${k}" style="font:inherit;min-height:44px;padding:4px 8px">${o.map(v=>`<option value="${v}" ${v===C[k]?'selected':''}>${f(v)}</option>`).join('')}</select></label>`).join('')}<h2>書き出し</h2><p>記録はこのブラウザの中だけにあります。ときどき書き出してください。</p><div class="btns">${R.length||(db.breath||[]).length?'<button id="ex">書き出す</button>':''}<button id="ij">読み込む</button></div><input type="file" id="fj" accept=".json,application/json" hidden>`;
-  el.innerHTML=msgHtml()+(R.length?`<p class="sub" style="margin-top:0">${jpName(C.note)}・${C.sec}秒の方式の記録だけを表示しています。白抜きの点は、軽めの日や声を出したあとの記録です。</p>${N.length?'':'<p>この方式の記録はまだありません。</p>'}${N.some(r=>!why(r)&&ok(total(r)))?'<div class="btns"><button id="sp">共有用の画像を作る</button></div>':''}<h2>筋力：頂点の高さ（${jpName(C.note)}から何半音上か）</h2>${chart(N,r=>tok(r,'peak')?tn(r).peak-r.p.note:NaN,'半音',1)}
+  el.innerHTML=msgHtml()+(R.length?`${overview(N)}<p class="sub" style="margin-top:0">${jpName(C.note)}・${C.sec}秒の方式の記録だけを表示しています。白抜きの点は、軽めの日や声を出したあとの記録です。</p>${N.length?'':'<p>この方式の記録はまだありません。</p>'}${N.some(r=>!why(r)&&ok(total(r)))?'<div class="btns"><button id="sp">共有用の画像を作る</button></div>':''}<h2>筋力：頂点の高さ（${jpName(C.note)}から何半音上か）</h2>${chart(N,r=>tok(r,'peak')?tn(r).peak-r.p.note:NaN,'半音',1)}
   <h2>持久力：${C.sec}秒保てた本数（5本中）</h2>${chart(N,r=>tok(r,'full')?tn(r).full:NaN,'本',0)}
   <h2>持久力：ロングトーンの音程の下がり（¢）</h2>${chart(N,r=>tok(r,'sag')?tn(r).sag:NaN,'¢',0)}
   <h2>持久力：連続上昇の頂点の動き（半音）</h2>${chart(N,r=>tok(r,'fade')?tn(r).fade:NaN,'半音',1)}
