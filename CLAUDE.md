@@ -12,6 +12,9 @@
 | `phrase-loop.html` | フレーズループ練習（試作） |
 | `harmony-lab.html` | ハモり練習ラボ（試作） |
 | `lyric-map.html` | 歌詞の発音マップ（試作） |
+| `lip-roll.html` | リップロール記録（試作） |
+| `jigoe-mix.html` | 地声・ミックス記録（試作） |
+| `high-check.html` | 高音の伸びチェック（使っていないので一覧に出していない） |
 
 ビルドなし。各HTMLに CSS と JS を直接書き、ブラウザでそのまま開いて動かす。
 
@@ -21,7 +24,9 @@
 - 共通モジュールは、作るときも**ピッチ検出と遅延補正の2つだけ**から始める。ほか（録音・設定・UI部品・音符の書き方など）は必要になってから寄せる。
 - マイクの `echoCancellation` / `noiseSuppression` / `autoGainControl` は**必ずオフ**（`false`）。オンだと音程や遅延が崩れる。
 - 説明文やUIの言葉は、専門用語を避けた**やさしい日本語**にする。
-- ツールを追加・改名したら、`index.html` のカードと上の表も直す。
+- ツールを追加したら、そのHTMLに `<title>` と `<meta name="description">`（1〜2文の説明）を入れる。トップページはGitHubのファイル一覧からカードを自動で足すので、`index.html` は直さなくてよい。
+- 公開中の扱いにするなら `<meta name="tool" content="live">`、一覧に出さないなら `content="hidden"` を入れる。
+- 並び順や説明を決めて見せたいツールだけ、`index.html` に直接カードを書く（書いたものは自動の方には出ない）。
 
 ## 公開URLを壊さない
 
