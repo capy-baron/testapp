@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地声・ミックス記録</title><style>
+:root{color-scheme:light dark;--bg:#e8eef3;--ink:#15222f;--sub:#4c5f70;--line:#c3d0da;--soft:#d6e1e9;--voice:#a8371b;--lost:#1d62a8;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#14202b;--ink:#e9f0f5;--sub:#a3b5c4;--line:#34475a;--soft:#213140;--voice:#f0855f;--lost:#6aaeea;--on:#1c0d07}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:460px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 20px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:17px;margin:0 0 20px;font-weight:700}
+h2{font-size:18px;margin:32px 0 8px;line-height:1.5}
+p{margin:0 0 12px}
+.sub{color:var(--sub);font-size:14px}
+button{font:inherit;color:inherit;min-height:48px;padding:8px 16px;border:1.5px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+button.go{background:var(--voice);border-color:var(--voice);color:var(--on);font-weight:700;font-size:18px;width:100%;min-height:60px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--voice);outline-offset:2px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:153px;border:0;border-radius:0;border-top:3px solid transparent;min-height:56px;color:var(--sub)}
+nav button[aria-current=page]{color:var(--ink);font-weight:700;border-top-color:var(--voice)}
+.note{font-size:44px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.note small{font-size:17px;font-weight:400;color:var(--sub);margin-left:8px}
+label.row{margin-bottom:12px;line-height:1.5;display:flex;gap:12px;align-items:center;min-height:48px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--voice);flex:none}
+input[type=range]{width:100%;height:40px;accent-color:var(--voice)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.msg{border-left:4px solid var(--lost);padding:4px 0 4px 12px;margin:16px 0}
+.msg.ok{border-color:var(--voice)}
+.big{font-size:84px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big small{font-size:30px;letter-spacing:0;margin-left:4px}
+dl{margin:0}
+dl>div{display:grid;grid-template-columns:7.5em 1fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--sub);font-size:14px;padding-top:2px}dd{margin:0}
+dd small{display:block;color:var(--sub);font-size:13px;line-height:1.5}
+svg{display:block;width:100%;height:auto;font-family:inherit}
+svg text{fill:var(--sub);font-size:12px}
+svg text.v{fill:var(--ink);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px 4px;border-bottom:1px solid var(--line);font-weight:400}
+th{color:var(--sub)}th:first-child,td:first-child{text-align:left}
+td button{min-height:40px;padding:4px 8px;font-size:13px}
+#run{position:fixed;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+th{white-space:nowrap}
+#rT{font-size:92px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#rV{font-weight:700;min-height:1.7em;margin-bottom:16px}
+#rG{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:360px;margin-bottom:12px}
+#rG div{border:1.5px solid var(--line);border-radius:8px;padding:12px 4px}#rG .on{border-color:var(--voice);box-shadow:inset 0 0 0 1px var(--voice)}
+#rG b{display:block;font-size:40px;line-height:1.2;font-variant-numeric:tabular-nums}#rG span{font-size:14px;color:var(--sub)}
+#rN{min-height:3.4em;margin-bottom:20px}
+#rD{font-size:30px;font-weight:700;min-height:1.4em;font-variant-numeric:tabular-nums}
+#run button{max-width:360px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.two h2{margin:24px 0 4px;font-size:16px}
+.num{font-size:44px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.num small{font-size:17px;margin-left:3px}
+[aria-pressed=true]{border-color:var(--voice);font-weight:700;box-shadow:inset 0 0 0 1px var(--voice)}
+#run{justify-content:flex-start;padding-top:calc(20px + env(safe-area-inset-top));overflow:auto}
+#rS{font-size:14px;color:var(--sub)}#rT{font-size:84px}#rV{font-size:24px;line-height:1.4;margin-bottom:8px}
+#rP{font-size:18px;font-weight:700;min-height:1.8em}
+#rG2{width:100%;max-width:420px;background:var(--soft);border-radius:8px;margin-bottom:8px}
+#rN{min-height:0;max-width:400px;margin-bottom:12px}
+#rB{width:100%;max-width:400px}#rB .btns{justify-content:center}
+#run>.btns{margin-top:auto}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:20px 16px;margin:12px 0}
+.big2 h2{margin:0;font-size:15px}
+</style></head><body>
+<main><h1>地声・ミックス記録</h1><section id="pHome"></section><section id="pResult" hidden></section><section id="pHist" hidden></section></main>
+<nav aria-label="画面の切り替え"><button data-p="Home">録る</button><button data-p="Hist">記録</button></nav>
+<div id="run" hidden><div id="rS"></div><div id="rT"></div><div id="rV" role="status"></div><div id="rP"></div><svg id="rG2" viewBox="0 0 400 190" role="img" aria-label="声の大きさのお手本と自分の線"></svg><div id="rN"></div><div id="rB"></div><div class="btns"><button id="rE">今日はここまで</button><button id="rC">やめて消す</button></div></div>
+
+<script id="core">
+/* ===== 解析（画面に依存しない部分） ===== */
+const HOP=0.01,STEP=0.02;
+const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const hz=m=>440*Math.pow(2,(m-69)/12);
+const midi=f=>69+12*Math.log2(f/440);
+function noteName(m){m=Math.round(m);return NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1)}
+function jpName(m){m=Math.round(m);const g=Math.floor((m-33)/12),p=['low','mid1','mid2','hi','hihi','hihihi'][g];return (p===undefined?'':p)+NAMES[((m%12)+12)%12]}
+function median(a){a=a.filter(Number.isFinite).sort((x,y)=>x-y);const n=a.length;return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):NaN}
+function sd(a){a=a.filter(Number.isFinite);if(a.length<2)return NaN;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)}
+
+function highpass(fc,fs){ // 2次バターワース
+  const w=2*Math.PI*fc/fs,c=Math.cos(w),al=Math.sin(w)/Math.SQRT2,a0=1+al;
+  const b0=(1+c)/2/a0,b1=-(1+c)/a0,a1=-2*c/a0,a2=(1-al)/a0;let x1=0,x2=0,y1=0,y2=0;
+  return x=>{const y=b0*x+b1*x1+b0*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;return y};
+}
+class Analyzer{ // 生の音 → 10msごとの {t, m:高さ(MIDI), lv:dB, ap:非周期性}
+  constructor(sr,onFrame){
+    this.D=Math.max(1,Math.floor(sr/16000));this.fs=sr/this.D;this.onFrame=onFrame;
+    const n=this.D*16+1,h=[],fc=0.42/this.D;let s=0;
+    for(let i=0;i<n;i++){const k=i-(n-1)/2,v=(k?Math.sin(2*Math.PI*fc*k)/(Math.PI*k):2*fc)*(0.54-0.46*Math.cos(2*Math.PI*i/(n-1)));h.push(v);s+=v}
+    this.h=Float32Array.from(h,v=>v/s);this.z=new Float32Array(n);this.zi=0;this.c=0;
+    this.hp=highpass(60,this.fs);this.hl=highpass(180,this.fs);
+    this.W=512;this.maxL=Math.ceil(this.fs/75);this.minL=Math.floor(this.fs/1300);
+    this.N=this.W+this.maxL+2;this.buf=new Float32Array(1<<15);this.lb=new Float32Array(1<<15);
+    this.n=0;this.next=this.N;this.k=0;this.x=new Float32Array(this.N);
+    this.d=new Float32Array(this.maxL+2);this.q=new Float32Array(this.maxL+2);this.pcm=[];this.lim=null;this.env=[];this.ee=0;this.en=0;this.eN=Math.round(this.fs*.005);
+  }
+  push(a){
+    const z=this.z,h=this.h,L=z.length,M=this.buf.length-1;const out=new Int16Array(Math.ceil(a.length/this.D)+1);let o=0;
+    for(let i=0;i<a.length;i++){
+      z[this.zi]=a[i];this.zi=(this.zi+1)%L;
+      if(++this.c<this.D)continue;this.c=0;
+      let s=0,j=this.zi;for(let k=0;k<L;k++){s+=h[k]*z[j];if(++j===L)j=0}
+      out[o++]=Math.max(-1,Math.min(1,s))*32767;
+      const v=this.hp(s);this.buf[this.n&M]=v;const lo=this.lb[this.n&M]=this.hl(v);this.n++;this.ee+=lo*lo;if(++this.en===this.eN){this.env.push(10*Math.log10(this.ee/this.eN+1e-12));this.ee=0;this.en=0}
+      if(this.n>=this.next){this.frame();this.k++;this.next=this.N+Math.round(this.k*HOP*this.fs)}
+    }
+    this.pcm.push(out.slice(0,o));
+  }
+  frame(){
+    const {x,d,q,W,N,maxL,minL,fs}=this,M=this.buf.length-1,st=this.n-N;
+    let e=0;for(let i=0;i<N;i++){x[i]=this.buf[(st+i)&M];const l=this.lb[(st+i)&M];e+=l*l}
+    const lv=10*Math.log10(e/N+1e-12),t=(st+N/2)/fs;
+    let cum=0;q[0]=1;
+    for(let L=1;L<=maxL+1;L++){let s=0;for(let i=0;i<W;i++){const u=x[i]-x[i+L];s+=u*u}d[L]=s;cum+=s;q[L]=cum?s*L/cum:1}
+    let p=-1;const A=this.lim?Math.max(minL,Math.floor(fs/hz(this.lim[1]))):minL,B=this.lim?Math.min(maxL,Math.ceil(fs/hz(this.lim[0]))):maxL;
+    for(let L=A;L<=B;L++)if(q[L]<0.15){while(L<B&&q[L+1]<q[L])L++;p=L;break}
+    if(p<0){let b=9;for(let L=A;L<=B;L++)if(q[L]<b){b=q[L];p=L}}
+    const ap=q[p];
+    const par=L=>{if(L<2||L>maxL)return L;const a=d[L-1],b=d[L],c=d[L+1],g=a-2*b+c;return g>0?L+Math.max(-.5,Math.min(.5,(a-c)/2/g)):L};
+    let T=par(p);
+    for(let k=2;k<=5&&k*T<maxL-1;k++){ // 長い周期で測り直して精度を上げる
+      let c=Math.round(k*T),b=c;for(let j=c-1;j<=c+1;j++)if(d[j]<d[b])b=j;
+      if(q[b]>0.3)break;T=par(b)/k;
+    }
+    let h=NaN;
+    if(this.lim&&ap<.25){const H=f=>{const w=2*Math.PI*f/fs;let a=0,b=0;for(let i=0;i<N;i++){const u=x[i]*(.5-.5*Math.cos(2*Math.PI*(i+.5)/N));a+=u*Math.cos(w*i);b+=u*Math.sin(w*i)}return a*a+b*b};h=10*Math.log10((H(fs/T)+1e-12)/(H(2*fs/T)+1e-12))}
+    this.onFrame({t,m:ap<0.25?midi(fs/T):NaN,lv,ap,h});
+  }
+  wav(){
+    const n=this.pcm.reduce((a,b)=>a+b.length,0),fs=Math.round(this.fs),v=new DataView(new ArrayBuffer(44+n*2));
+    const s=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+    s(0,'RIFF');v.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+    v.setUint32(24,fs,true);v.setUint32(28,fs*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*2,true);
+    let o=44;for(const b of this.pcm)for(const x of b){v.setInt16(o,x,true);o+=2}return v.buffer;
+  }
+}
+
+const K={ // すべて仮の値。直すと過去の記録にも反映される
+  from:.5, to:2,      // 「強さ」を測る区間（声が出てからの秒数）
+  shift:6, stay:.6,   // 倍音の比がこれだけ軽い側へ動き、この秒数続いたら「軽い声に変わった」
+  drop:3, bend:.5,    // 「保つ」：音量がdB、音程が半音これだけ崩れたら終わり
+  off:1.5, fall:1.5,  // 目標からのずれ、途中の下がりがこれを超えたら数えない（半音）
+  snr:10              // 雑音よりこれだけ大きい所だけを使う（dB）
+};
+const packS=F=>{const m=[],l=[],h=[],av=(a,b)=>{const u=[a,b].filter(Number.isFinite);return u.length?u.reduce((x,y)=>x+y,0)/u.length:NaN};
+  for(let i=0;i+1<F.length;i+=2){const a=av(F[i].m,F[i+1].m),b=av(F[i].h,F[i+1].h);m.push(a?Math.round(a*100):0);l.push(Math.round(av(F[i].lv,F[i+1].lv)*10));h.push(Number.isFinite(b)?Math.round(b*10):0)}
+  return {m,l,h}};
+const med=(a,i,k)=>median(a.slice(Math.max(0,i-k),i+k+1));
+function readTake(tr,kind,p,noise){ // p:{note,sec} → {ok,...}
+  const n=tr.m.length,thr=noise+K.snr,m=tr.m.map((v,i)=>v&&tr.l[i]/10>thr?v/100:NaN),L=tr.l.map(v=>v/10),H=tr.h.map((v,i)=>Number.isFinite(m[i])?v/10:NaN);
+  // 一番長く続いた声を使う（0.24秒までの切れ目はつなぐ）
+  let s=-1,e=-1;for(let i=0;i<n;){if(!Number.isFinite(m[i])){i++;continue}let j=i,k=i;while(k<n&&k-j<=12){if(Number.isFinite(m[k]))j=k;k++}if(j-i>e-s){s=i;e=j}i=j+1}
+  const len=(e-s)*STEP;if(s<0||len<2.5)return{ok:false,why:'声が短すぎます',s:Math.max(0,s),e:Math.max(0,e),m,L,H};
+  const ix=t=>s+Math.round(t/STEP),a=ix(K.from),b=ix(K.to),top=median(L.slice(a,b)),h0=median(H.slice(a,b)),early=median(m.slice(a,b));
+  const M=m.map((v,i)=>med(m,i,7)),LL=L.map((v,i)=>med(L,i,7)),HH=H.map((v,i)=>med(H,i,7));
+  const o={s,e,m,L,H,top,early,cents:(early-p.note)*100,len,ok:true,why:''};
+  if(Math.abs(early-p.note)>K.off)return{...o,ok:false,why:`高さが${jpName(early)}でした`};
+  if(kind==='hold'){let k=b,w='';const end=Math.min(e,s+Math.round(p.sec/STEP));
+    for(;k<end;k++){const u=median(L.slice(k,k+25));if(Number.isFinite(M[k])&&Math.abs(M[k]-early)>K.bend){w='音程';break}if(LL[k]<top-K.drop&&u<top-K.drop){w='音量';break}}
+    const sec=Math.min(p.sec,(k-s)*STEP),z=ix(Math.min(len,p.sec)-.2);return{...o,sec,full:!w&&sec>=p.sec-.5,by:w,end:k,loss:median(L.slice(z-50,z))-top}}
+  // 弱める：倍音の比が軽い側へ動いて、そのまま続いた所を探す
+  const q=Math.round(K.stay/STEP);let c=-1;
+  for(let i=ix(1.5);i<e-10;i++){if(!(HH[i]-h0>K.shift))continue;const u=HH.slice(i,Math.min(e,i+q)).filter(Number.isFinite);if(u.filter(v=>v-h0>K.shift).length>=.8*u.length){c=i;break}}
+  const stop=c<0?e-10:c,fell=early-Math.min(...M.slice(b,stop+1).filter(Number.isFinite)),width=top-LL[stop];
+  const z=median(M.slice(e-30,e-5));
+  if(fell>K.fall||early-z>K.fall)return{...o,ok:false,why:'音程も一緒に下がりました',shift:c,width};
+  return{...o,shift:c,width,total:top-median(L.slice(e-30,e-5))};
+}
+function longest(F,on,gap){ // onを満たす一番長い区間（秒）。gap秒までの切れ目はつなぐ
+  let b=[0,0];const G=Math.round(gap/HOP);for(let i=0;i<F.length;){if(!on(F[i])){i++;continue}let j=i,k=i;while(k<F.length&&k-j<=G){if(on(F[k]))j=k;k++}if(j-i>b[1]-b[0])b=[i,j];i=j+1}
+  return{sec:(b[1]-b[0])*HOP,a:b[0],b:b[1]};
+}
+function attacks(env,noise){ // 5msごとの音量 → 「アッ」ごとの立ち上がり
+  const T=.005,thr=Math.max(noise+12,Math.max(...env)-22),R=[];
+  for(let i=0;i<env.length;){if(env[i]<thr){i++;continue}let j=i,k=i;while(k<env.length&&k-j<=24){if(env[k]>=thr)j=k;k++}
+    if((j-i)*T>=.04){let x=i;for(let y=i;y<=Math.min(j,i+60);y++)if(env[y]>env[x])x=y;const pk=env[x];let u=x;while(u>0&&env[u]>pk-3)u--;let d=u;while(d>0&&env[d]>pk-20&&u-d<80)d--;R.push({pk,rise:(u-d)*T*1000})}
+    i=j+1}
+  return{n:R.length,rise:median(R.map(r=>r.rise)),sd:sd(R.map(r=>r.pk))};
+}
+</script>
+<script>
+const $=s=>document.querySelector(s),KEY='jigoe-mix-v1',DEF={note:69,sec:8,vol:70};
+let db={recs:[]},alertMsg='',cur=null,busy=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.recs))db=s}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){alertMsg='保存する場所がいっぱいです。「記録」から書き出したあと、古い記録を消してください。';return false}}
+const cfg=()=>({...DEF,...(db.cfg||{})}),ok=Number.isFinite,f1=x=>ok(x)?x.toFixed(1):'—',sg=(x,d=1)=>ok(x)?(+x.toFixed(d)>0?'+':+x.toFixed(d)<0?'−':'±')+Math.abs(x).toFixed(d):'—';
+const dstr=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()}`},clk=t=>{const d=new Date(t);return `${dstr(t)} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
+const ymd=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const COUGH=['なし','少しむせた','咳が出た'],PLACES=['家','カラオケ'],TIRED=['楽だった','少し疲れた','かなり疲れた'];
+function msgHtml(){if(!alertMsg)return'';const m=alertMsg;alertMsg='';return `<p class="msg" role="alert">${m}</p>`}
+function show(p){for(const s of ['Home','Result','Hist']){$('#p'+s).hidden=s!==p;if(s!==p)$('#p'+s).innerHTML=''}
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(p==='Home')home();if(p==='Hist')hist();scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.p));
+
+/* ===== 数字のまとめ ===== */
+const cache=new WeakMap();
+function sum(r){ if(cache.has(r))return cache.get(r);
+  const p={note:r.note,sec:r.sec},W=(r.w||[]).map(t=>readTake(t.tr,'soft',p,r.noise)),H=(r.h||[]).map(t=>readTake(t.tr,'hold',p,r.noise)),w=W.filter(x=>x.ok),h=H.filter(x=>x.ok),all=[...w,...h];
+  const o={W,H,width:w.length>=2?median(w.map(x=>x.width)):NaN,hold:h.length>=2?median(h.map(x=>x.sec)):NaN,loss:median(h.map(x=>x.loss)),top:all.length>=2?median(all.map(x=>x.top)):NaN,cents:median(all.map(x=>x.cents)),
+    s:r.breath&&r.breath.s||NaN,a:r.breath&&r.breath.a||NaN,cough:Math.max(r.cough0||0,...(r.w||[]).map(t=>t.c||0),...(r.h||[]).map(t=>t.c||0),0)};
+  o.ratio=o.s/o.a;cache.set(r,o);return o}
+const peers=r=>db.recs.filter(x=>x.ts<r.ts&&(x.place||0)===(r.place||0)&&x.note===r.note&&x.sec===r.sec);
+const NEED=5;
+function usual(r,k){const pool=k==='a'||k==='s'?db.recs.filter(x=>x.ts<r.ts&&(x.place||0)===(r.place||0)):peers(r),a=pool.map(x=>sum(x)[k]).filter(ok).slice(-10);return a.length>=NEED?median(a):NaN}
+const EPS={width:3,hold:1,a:2,s:3,top:3};
+function cmp(r,k,u){const b=usual(r,k),v=sum(r)[k];if(!ok(v)||!ok(b))return'';return Math.abs(v-b)<EPS[k]?`いつもどおり（${f1(b)}${u}）`:`いつもより ${sg(v-b)}${u}`}
+
+/* ===== 最初の画面 ===== */
+let ac=null;
+function tone(ctx,m,sec=1.5){const o=ctx.createOscillator(),g=ctx.createGain(),n=ctx.currentTime+.03,v=(cfg().vol/100)**2;o.type='triangle';o.frequency.value=hz(m);g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.03);g.gain.setValueAtTime(v,n+sec-.1);g.gain.linearRampToValueAtTime(0,n+sec);o.connect(g).connect(ctx.destination);o.start(n);o.stop(n+sec+.05)}
+function hear(){ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume();tone(ac,cfg().note)}
+function home(){
+  const C=cfg(),R=db.recs,pv=R[R.length-1],old=R.length&&Date.now()-(db.lastExport||R[0].ts)>14*864e5,did=R.some(r=>new Date(r.ts).toDateString()===new Date().toDateString()&&((r.w||[]).length+(r.h||[]).length)>0);
+  $('#pHome').innerHTML=msgHtml()+(old?'<p class="msg">2週間以上、記録を書き出していません。「記録」の一番下から書き出せます。</p>':'')+
+  (pv?`<div class="btns" style="margin-top:0"><button id="lr">前回の結果を見る（${dstr(pv.ts)}）</button></div>`:'')+
+  `<button class="go" id="sA">整えて、測る（約7分）</button>
+  ${did?'<p class="msg">強い声の測定は、今日はもう済んでいます。2回目は疲れが混ざります。</p>':''}
+  <p style="margin-top:16px"><b>1. 整える</b>：「スー」「あー」の長さを測る → 「アッ」5回×3 → 楽な地声を8秒×3</p>
+  <p><b>2. 測る</b>：${jpName(C.note)}で「弱める」3本 → 「保つ」3本。<b>むせた日は、1だけで終わります。</b></p>
+  <div class="btns"><button id="sE">整えるだけ</button><button id="sS">測るだけ（声出し済み）</button></div>
+  <h2>始める前に</h2><p>スマホは口から20cmくらいの所に置いて、最後まで動かさないでください。母音は「お」、ビブラートなしです。</p>
+  <div class="btns"><button id="pl">${jpName(C.note)}を聞く</button></div>
+  <label for="vo">目標の音の音量</label><input type="range" id="vo" min="0" max="100" step="5" value="${C.vol}">
+  <p class="sub">強い地声は週2〜3回まで。痛みや声がれが出たら、その日は終わりにしてください。</p>`;
+  if(pv)$('#lr').onclick=()=>result(pv);$('#sA').onclick=()=>session('all');$('#sE').onclick=()=>session('easy');$('#sS').onclick=()=>session('strong');$('#pl').onclick=hear;
+  $('#vo').onchange=e=>{db.cfg={...cfg(),vol:+e.target.value};save();hear()};
+}
+async function openMic(onFrame){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
+  const ctx=new (window.AudioContext||webkitAudioContext)();const resumed=ctx.resume();
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}
+  catch(e){ctx.close();throw e}
+  await resumed;
+  const an=new Analyzer(ctx.sampleRate,onFrame),src=ctx.createMediaStreamSource(stream),mute=ctx.createGain();mute.gain.value=0;mute.connect(ctx.destination);
+  let node;
+  try{
+    const url=URL.createObjectURL(new Blob(['registerProcessor("cap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];for(let k=0;k<128;k++){this.b[this.n++]=c?c[k]:0;if(this.n===1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})'],{type:'text/javascript'}));
+    await ctx.audioWorklet.addModule(url);node=new AudioWorkletNode(ctx,'cap');node.port.onmessage=e=>an.push(e.data);
+  }catch(e){node=ctx.createScriptProcessor(1024,1,1);node.onaudioprocess=e=>an.push(e.inputBuffer.getChannelData(0).slice())}
+  src.connect(node);node.connect(mute);
+  return {ctx,an,track:stream.getAudioTracks()[0],close(){try{node.disconnect();if(node.port)node.port.onmessage=null}catch(e){}stream.getTracks().forEach(t=>t.stop());ctx.close();try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}};
+}
+function micError(e){
+  if(e.message==='nomic')return 'この開き方ではマイクが使えません。GitHub Pagesなど https のページに置いて、SafariかChromeで直接開いてください。';
+  if(e.name==='NotAllowedError')return 'マイクが許可されていません。ブラウザのサイト設定でマイクを許可してから、もう一度押してください。';
+  if(e.name==='NotFoundError')return 'マイクが見つかりません。接続を確認してください。';
+  return 'マイクを開けませんでした。ほかのアプリがマイクを使っていないか確認してください。';
+}
+
+
+
+/* ===== 録る ===== */
+const HALT={};
+async function session(mode){
+  if(cur||busy)return;busy=true;const F=[];let mic;
+  try{mic=await openMic(f=>F.push(f))}catch(e){busy=false;alertMsg=micError(e);return show('Home')}
+  busy=false;const C=cfg(),S=cur={dead:false},rec={v:1,ts:Date.now(),mode,note:C.note,sec:C.sec,place:db.place||0,noise:-60,w:[],h:[]};
+  try{rec.agc=mic.track.getSettings().autoGainControl===true}catch(e){}
+  try{S.lock=await navigator.wakeLock.request('screen')}catch(e){}
+  $('#run').hidden=false;let rej;const dead=new Promise((_,n)=>rej=n);dead.catch(()=>{});
+  S.halt=(keep,note)=>{if(S.dead)return;S.dead=true;S.keep=keep;S.note=note;rej(HALT)};
+  $('#rE').onclick=()=>S.halt(true);$('#rC').onclick=()=>S.halt(false);mic.track.onended=()=>S.halt(true,'マイクの入力が切れたので、そこまでを記録しました。');
+  const set=(id,v)=>{const e=$(id);if(e.textContent!==v)e.textContent=v};
+  const clear=()=>{set('#rT','');set('#rP','');$('#rN').innerHTML='';$('#rB').innerHTML='';$('#rG2').style.display='none'};
+  const run=(sec,fn)=>Promise.race([dead,new Promise(y=>{const t0=performance.now(),iv=setInterval(()=>{if(S.dead)return clearInterval(iv);const s=(performance.now()-t0)/1000;if((fn&&fn(s)===true)||s>=sec){clearInterval(iv);y(s)}},50)})]);
+  const press=(html,val)=>Promise.race([dead,new Promise(y=>{$('#rB').innerHTML=html;$('#rB').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.v!=null){$('#rB').querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));S.val=+b.dataset.v;return}y(S.val)});S.val=val})]);
+  const count=async say=>{set('#rV',say);await run(3,s=>set('#rT',String(3-Math.floor(s))))};
+  const go=t=>`<button class="go">${t}</button>`;
+  const fr=i=>F.slice(i);
+  try{
+    clear();set('#rS','準備');set('#rV','静かにしてください');let i0=F.length;await run(2.2);const q=fr(i0).map(f=>f.lv).filter(ok);if(!q.length)throw new Error('silent');rec.noise=Math.round(median(q)*10)/10;
+    if(rec.noise>-45)alertMsg='部屋の雑音が大きめでした。弱い声の数字は当てにしすぎないでください。';
+    if(mode!=='strong'){
+      rec.breath={};mic.an.lim=[38,62]; // 楽な高さは mid1〜mid2D の間で探す（1オクターブ上との取り違えを防ぐ）
+      // スー／あー
+      for(const [k,name,txt] of [['s','スー','息だけで「スー」。楽に続く所まで'],['a','あー','話し声くらいの楽な高さで「あー」。粘らず、揺れ始めたら終わり']]){
+        clear();set('#rS','整える 1/3　長さを測る');set('#rV',name);$('#rN').innerHTML=txt;await press(go('始める'));$('#rB').innerHTML='';
+        await count('息を吸って');set('#rV',name);i0=F.length;const thr=rec.noise+(k==='s'?6:K.snr),on=k==='s'?(f=>f.lv>thr):(f=>f.lv>thr&&ok(f.m));let L={sec:0};
+        const fin=press(go('終わった')).then(()=>{L.fin=1},()=>{});
+        await run(60,s=>{const X=fr(i0),z=longest(X,on,.35);set('#rT',z.sec.toFixed(1));if(L.fin||(z.sec>1.5&&X.length-z.b>70)||(s>8&&z.sec<.5))return true});
+        const X=fr(i0),z=longest(X,on,.35);if(z.sec>=1.5){rec.breath[k]=Math.round(z.sec*10)/10;if(k==='a')rec.breath.am=Math.round(median(X.slice(z.a,z.b).map(f=>f.m))*10)/10}
+        else{$('#rN').innerHTML='うまく拾えませんでした。今回はとばします。';set('#rV','');await run(2)}
+      }
+      // アッ
+      const AT=[];
+      for(let n=0;n<3;n++){clear();set('#rS','整える 2/3　アッ');set('#rV',`アッ ×5（${n+1}/3）`);$('#rN').innerHTML='話し声くらいの大きさで、短く。数字に合わせて1回ずつ。';
+        if(n===0)await press(go('始める'));else await run(6,s=>set('#rT','休'));$('#rB').innerHTML='';await count('楽な高さで');const e0=mic.an.env.length;
+        await run(4.95,s=>{set('#rT',String(Math.min(5,1+Math.floor(s))));set('#rV',s%1<.35?'アッ':'・')});set('#rV','・');await run(.4);AT.push(attacks(mic.an.env.slice(e0),rec.noise))}
+      rec.atk={n:AT.reduce((a,x)=>a+x.n,0),rise:Math.round(median(AT.map(x=>x.rise))),sd:Math.round(median(AT.map(x=>x.sd))*10)/10};
+      // 楽な地声
+      rec.easy=[];
+      for(let n=0;n<3;n++){clear();set('#rS','整える 3/3　楽な地声');$('#rN').innerHTML='楽な高さの地声で「あー」を8秒。強くしなくて大丈夫です。';
+        if(n===0){set('#rV','地声ロングトーン');await press(go('始める'));$('#rB').innerHTML=''}else{set('#rV','休憩');await run(6,s=>set('#rT',String(6-Math.floor(s))))}
+        await count(`息を吸って（${n+1}/3）`);set('#rV','あー');i0=F.length;await run(8,s=>set('#rT',String(8-Math.floor(s))));
+        const X=fr(i0),z=longest(X,f=>f.lv>rec.noise+K.snr&&ok(f.m),.3);rec.easy.push({sec:Math.round(z.sec*10)/10,m:Math.round(median(X.slice(z.a,z.b).map(f=>f.m))*10)/10||0})}
+      clear();set('#rS','整える おわり');set('#rV','ここまでで、むせましたか？');
+      rec.cough0=await press(`<div class="btns">${COUGH.map((t,i)=>`<button data-v="${i}" aria-pressed="${i===0}">${t}</button>`).join('')}</div>${go('決める')}`,0);
+      if(mode==='all'&&rec.cough0>0)alertMsg='むせた日なので、強い声の測定はとばしました。';
+    }
+    if(mode!=='easy'&&!rec.cough0){
+      mic.an.lim=[C.note-5,C.note+4];let ref=null;const PL=[['w',0],['w',1],['w',2],['w',3],['h',1],['h',2],['h',3]];
+      const old=[...db.recs].reverse().map(r=>sum(r).top).find(ok);ref=ok(old)?old:-15;
+      for(let n=0;n<PL.length;n++){const [k,j]=PL[n],soft=k==='w',name=soft?'弱める':'保つ';
+        clear();set('#rS',`測る　${name} ${j?`${j}/3`:'慣らし'}（${jpName(C.note)}）`);$('#rG2').style.display='';draw(soft,[],ref);
+        set('#rV',soft?'強く2秒 → 弱めていく':'強いまま8秒');$('#rN').innerHTML=soft?'高さはずっと同じ。線は声の大きさです。':'大きさも高さも、最後まで同じに。';
+        if(n===0||j===1)await press(go('始める'));$('#rB').innerHTML='';
+        set('#rV','この音');set('#rT','♪');tone(mic.ctx,C.note);await run(1.7);await count('息を吸って');
+        i0=F.length;await run(C.sec,s=>{const X=fr(i0),z=X.slice(-12),mm=median(z.filter(f=>f.lv>rec.noise+K.snr).map(f=>f.m));set('#rT',String(Math.max(1,C.sec-Math.floor(s))));
+          set('#rV',!soft?'強いまま':s<2?'強く':s<C.sec-1?'高さはそのまま弱く':'弱いまま');
+          const c=(mm-C.note)*100;set('#rP',!ok(c)?'':c<-35?'↑ 低い':c>35?'↓ 高い':'● 合っている');draw(soft,X,ref)});
+        await run(.5);const tr=packS(fr(i0)),T=readTake(tr,soft?'soft':'hold',C,rec.noise);if(ok(T.top))ref=T.top;
+        set('#rT','');set('#rP','');const last=n===PL.length-1;
+        const m0=T.ok?(T.cents<-35?'録れました。次は少し高めを狙ってください。':T.cents>35?'録れました。次は少し低めを狙ってください。':'録れました。'):`${T.why}。この1本は数えません。`;
+        set('#rV','休憩');$('#rN').innerHTML=m0+(j?'':'<br>次から数えます。');const t0=performance.now(),iv=setInterval(()=>{const s=20-Math.floor((performance.now()-t0)/1000);if(S.dead||s<0){clearInterval(iv);if(!S.dead)set('#rT','OK')}else set('#rT',String(s))},200);
+        const item={tr,c:0};if(j)rec[k].push(item);let c;try{c=await press(`<div class="btns">${COUGH.map((t,i)=>`<button data-v="${i}" aria-pressed="${i===0}">${t}</button>`).join('')}</div>${go(last?'終わる':'次の1本')}`,0)}finally{clearInterval(iv);const v=c??S.val??0;if(j)item.c=v;else if(v>0)rec.cough0=v}
+        if(c===2){alertMsg='咳が出たので、そこで終わりにしました。';break}
+      }
+    }
+  }catch(e){if(e!==HALT){S.keep=true;S.note='途中で止まったので、そこまでを記録しました。';console.log(e)}}
+  S.dead=true;cur=null;mic.close();try{S.lock&&S.lock.release()}catch(e){}$('#run').hidden=true;
+  if(S.note)alertMsg=S.note;const any=rec.w.length||rec.h.length||(rec.easy||[]).length||(rec.breath&&(rec.breath.s||rec.breath.a));
+  if(S.keep===false||!any){if(S.keep!==false&&!alertMsg)alertMsg='記録できる声がありませんでした。';return show('Home')}
+  db.recs.push(rec);save();ask(rec);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur&&cur.halt)cur.halt(true,'画面を離れたので、そこまでを記録しました。')});
+function draw(soft,X,ref){ // 点線：お手本、太線：自分の声の大きさ
+  const S=cfg().sec,x=t=>t/S*400,y=d=>Math.max(6,Math.min(184,40+(ref-d)*5.2));let p='';
+  for(let i=0;i<X.length;i+=5){const v=median(X.slice(i,i+5).map(f=>f.lv));p+=(p?'L':'M')+x(i*HOP).toFixed(1)+' '+y(v).toFixed(1)}
+  $('#rG2').innerHTML=`<path d="${soft?`M0 40H${x(2)}L${x(S-1)} 144H400`:'M0 40H400'}" fill="none" stroke="var(--sub)" stroke-width="3" stroke-dasharray="8 7"/><path d="${p}" fill="none" stroke="var(--voice)" stroke-width="5" stroke-linejoin="round"/>`;
+}
+function ask(rec){
+  const note=msgHtml();show('Home');let f=null;
+  $('#pHome').innerHTML=note+`<h2 style="margin-top:0">今日の喉は、万全のときの何%？</h2><p class="sub">数字を見る前に答えてください。</p>
+  <input type="range" id="fr" min="0" max="100" step="5" value="50" aria-label="万全のときの何%"><p id="fv">動かして選んでください</p>
+  <h2>終わったあとの喉は？</h2><div class="btns">${TIRED.map((t,i)=>`<button data-t="${i}" aria-pressed="false">${t}</button>`).join('')}</div>
+  <button class="go" id="go" disabled style="margin-top:16px">結果を見る</button>`;
+  $('#fr').oninput=$('#fr').onclick=e=>{f=+e.target.value;$('#fv').innerHTML=`<b>${f}%</b>`;$('#go').disabled=false};
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{rec.tired=+b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('#go').onclick=()=>{rec.feel=f;save();result(rec)};
+}
+/* ===== 結果 ===== */
+function reading(r){const Q=sum(r),a=usual(r,'width'),b=usual(r,'hold');
+  if(!ok(Q.width)||!ok(Q.hold))return'';
+  const n=peers(r).filter(x=>ok(sum(x).width)&&ok(sum(x).hold)).length;
+  if(!ok(a)||!ok(b))return `<p class="sub">「いつも」と比べた読み方は、あと${Math.max(1,NEED-n)}回たまると出ます。</p>`;
+  const w=Q.width>a-EPS.width,h=Q.hold>b-EPS.hold;
+  return `<p class="msg ${w&&h?'ok':''}"><b>${w&&h?'いつもの調子です':h?'弱める側が落ちています':w?'保つ側が落ちています':'両方落ちています'}</b><br>${w&&h?'':h?'力は出ていますが、息で押しているかもしれません。弱める練習を多めに。':w?'軽くはできますが、強い地声が続いていません。少しずつ強い声の量を戻す時期です。':'鈍っているか、疲れています。今日は整えるだけにするのがおすすめです。'}</p>`}
+const pick=(v,u,s)=>`<div class="num">${v}<small>${u}</small></div><p class="sub">${s}</p>`;
+function result(rec){
+  const Q=sum(rec),P=db.recs.filter(r=>r.ts<=rec.ts&&r.note===rec.note&&ok(sum(r).width)).slice(-3),up=P.length===3&&P.every(r=>sum(r).width>=10&&sum(r).cough===0)&&P[2]===rec&&!(Q.hold<usual(rec,'hold')-EPS.hold);
+  const st=Q.W.length+Q.H.length>0,late=Q.W.filter(x=>x.ok&&x.shift<0).length;
+  $('#pResult').innerHTML=msgHtml()+`<p class="sub" style="margin:0">${clk(rec.ts)}　体感 ${rec.feel==null?'—':rec.feel+'%'}　むせ：${COUGH[Q.cough]}</p>
+  ${rec.agc?'<p class="msg">このスマホでは音量の自動調整が切れていません。音量の数字は参考にとどめてください。</p>':''}
+  ${reading(rec)}${up?`<p class="msg ok">3回続けて幅が10dB以上です。設定で${jpName(rec.note+1)}に上げられます。</p>`:''}
+  ${st?`<div class="big2"><div><h2>弱める（幅）</h2>${pick(f1(Q.width),'dB',ok(Q.width)?`軽い声に変わるまでに弱めた量${late?'（変わらなかった本あり）':''}<br>${cmp(rec,'width','dB')}`:'使えた本が2本に届きません')}</div>
+  <div><h2>保つ</h2>${pick(f1(Q.hold),'秒',ok(Q.hold)?`音量か音程が崩れるまで<br>${cmp(rec,'hold','秒')}`:'使えた本が2本に届きません')}</div></div>`:''}
+  ${rec.breath?`<div class="big2"><div><h2>スー（息だけ）</h2>${pick(f1(Q.s),'秒',cmp(rec,'s','秒'))}</div><div><h2>あー（楽な声）</h2>${pick(f1(Q.a),'秒',cmp(rec,'a','秒'))}</div></div>
+  ${ok(Q.ratio)?`<p class="sub">スー÷あー：${Q.ratio.toFixed(2)}。同じくらい続けば1に近く、「あー」だけ短いほど大きくなります。大きい日は、息が声になりきっていないかもしれません。</p>`:''}`:''}
+  ${st?`<h2>1本ごと</h2>${[...Q.W.map((x,i)=>['弱める',i,x,rec.w[i]]),...Q.H.map((x,i)=>['保つ',i,x,rec.h[i]])].map(([k,i,x,t])=>`<p style="margin:16px 0 4px"><b>${k} ${i+1}</b>　${x.ok?(k==='保つ'?`${x.full?'最後まで':f1(x.sec)+'秒（'+x.by+'）'}・終わりの音量 ${sg(x.loss)}dB`:`${f1(x.width)}dB${x.shift<0?'（最後まで変わらず）':`・${f1((x.shift-x.s)*STEP)}秒で変化`}`)+`・高さ ${sg(x.cents,0)}¢`:`<span style="color:var(--lost)">${x.why}（数えません）</span>`}${t.c?`・${COUGH[t.c]}`:''}</p>${plot(x,rec,k==='保つ')}`).join('')}<p class="sub">太線は声の大きさ、細線は音の高さ（点線が${jpName(rec.note)}）。縦線は、弱めるでは軽い声に変わった所、保つでは崩れた所です。</p>`:''}
+  <h2>内訳</h2><dl>
+  ${st?`<div><dt>強さ</dt><dd>${f1(Q.top)}dB<small>スマホの距離で変わるので参考</small></dd></div><div><dt>高さのずれ</dt><dd>${sg(Q.cents,0)}¢<small>マイナスは目標より低め。100¢で半音</small></dd></div>`:''}
+  ${rec.atk?`<div><dt>アッ（参考）</dt><dd>立ち上がり ${ok(rec.atk.rise)?rec.atk.rise:'—'}ミリ秒・大きさのばらつき ${f1(rec.atk.sd)}dB<small>${rec.atk.n}回を検出。使える数字かは、まだ確かめている途中です</small></dd></div>`:''}
+  ${rec.easy&&rec.easy.length?`<div><dt>楽な地声</dt><dd>${rec.easy.map(e=>`${e.m?jpName(e.m):'—'} ${f1(e.sec)}秒`).join('、')}</dd></div>`:''}</dl>
+  <h2>この記録について</h2><div class="btns">${PLACES.map((p,i)=>`<button data-pl="${i}" aria-pressed="${(rec.place||0)===i}">${p}</button>`).join('')}</div>
+  <div class="btns"><button id="hs">記録を見る</button></div>
+  <p class="sub">声帯や筋肉を直接見た数字ではありません。自分の中で比べるための目安で、喉の診断ではありません。飲食でもむせる、声がれが2週間以上続く、血が混じる、息苦しいときは耳鼻咽喉科へ。</p>`;
+  document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{rec.place=db.place=+b.dataset.pl;save();result(rec)});
+  $('#hs').onclick=()=>show('Hist');if($('#pResult').hidden)show('Result');
+}
+function plot(x,rec,hold){const W=400,H=110,n=x.L.length,X=i=>i/n*W,top=ok(x.top)?x.top:-15,Y=d=>Math.max(3,Math.min(H-3,16+(top-d)*3)),Z=m=>H/2-(m-rec.note)*18,P=(a,f,c)=>{let d='',pen=0;for(let i=x.s;i<=x.e;i+=c){if(ok(a[i])){d+=(pen?'L':'M')+X(i).toFixed(1)+' '+f(a[i]).toFixed(1);pen=1}else pen=0}return d},v=hold?(x.by?x.end:-1):x.shift;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="声の大きさと高さの線" style="background:var(--soft);border-radius:8px"><line x1="0" x2="${W}" y1="${Z(rec.note)}" y2="${Z(rec.note)}" stroke="var(--lost)" stroke-dasharray="3 5"/><path d="${P(x.m,Z,2)}" fill="none" stroke="var(--lost)" stroke-width="1.5"/><path d="${P(x.L,Y,3)}" fill="none" stroke="var(--voice)" stroke-width="4" stroke-linejoin="round"/>${v>0?`<line x1="${X(v)}" x2="${X(v)}" y1="0" y2="${H}" stroke="var(--ink)" stroke-width="2"/>`:''}</svg>`}
+function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+/* ===== 記録 ===== */
+const MET=[['弱める（幅）',r=>sum(r).width,'dB',1],['保つ',r=>sum(r).hold,'秒',1],['あー',r=>sum(r).a,'秒',1],['スー',r=>sum(r).s,'秒',1],['体感',r=>r.feel==null?NaN:r.feel,'%',0]];
+function chart(R,f,u,d){const P=R.map(r=>({r,v:f(r)})).filter(p=>ok(p.v));if(!P.length)return'<p class="sub">まだ値がありません。</p>';
+  const W=400,H=130,L=40,b=H-24,t0=R[0].ts,t1=Math.max(R[R.length-1].ts,t0+6*864e5);let lo=Math.min(...P.map(p=>p.v)),hi=Math.max(...P.map(p=>p.v));const pad=Math.max((hi-lo)*.2,d?1:5);lo-=pad;hi+=pad;
+  const X=t=>L+8+(t-t0)/(t1-t0)*(W-L-18),Y=v=>b-(v-lo)/(hi-lo)*(b-10);let s='';
+  for(const v of [lo+pad/2,(lo+hi)/2,hi-pad/2])s+=`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(d)}</text>`;
+  s+=`<text x="${X(t0)}" y="${H-6}">${dstr(t0)}</text><text x="${X(t1)}" y="${H-6}" text-anchor="end">${dstr(t1)}</text>`;
+  if(P.length>1)s+=`<path d="${P.map((p,i)=>(i?'L':'M')+X(p.r.ts).toFixed(1)+' '+Y(p.v).toFixed(1)).join('')}" fill="none" stroke="var(--voice)" stroke-width="2"/>`;
+  P.forEach(p=>{const c=sum(p.r).cough;s+=`<g tabindex="0" role="button" aria-label="${clk(p.r.ts)} ${p.v.toFixed(d)}${u}" data-tip="${clk(p.r.ts)}　${p.v.toFixed(d)}${u}　むせ：${COUGH[c]}"><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="14" fill="transparent"/><circle cx="${X(p.r.ts)}" cy="${Y(p.v)}" r="5" fill="${c?'var(--bg)':'var(--voice)'}" stroke="var(--voice)" stroke-width="2.5"/></g>`});
+  return `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="推移">${s}</svg><p class="sub tip" aria-live="polite">点を押すと、その日の値が出ます。</p>`}
+function shareCanvas(R,C){const W=1080,H=1080,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),FF='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif',tx=(t,x,y,w,px,c,al='left')=>{g.font=`${w} ${px}px ${FF}`;g.fillStyle=c;g.textAlign=al;g.fillText(t,x,y)};
+  g.fillStyle='#e8eef3';g.fillRect(0,0,W,H);tx('地声・ミックス記録',72,130,700,60,'#15222f');tx(`${jpName(C.note)}　${dstr(R[0].ts)}〜${dstr(R[R.length-1].ts)}　${R.length}回`,72,195,400,36,'#4c5f70');
+  const Q=MET.map(([k,f,u,d])=>({k,u,d,v:R.map(f).filter(ok)})).filter(q=>q.v.length),rh=Math.min(170,780/Q.length);
+  tx('最初',560,250,400,30,'#4c5f70','right');tx('最新',800,250,400,30,'#4c5f70','right');
+  Q.forEach((q,i)=>{const y0=275+i*rh,y=y0+rh*.6,v=q.v;g.strokeStyle='#c3d0da';g.lineWidth=2;g.beginPath();g.moveTo(72,y0);g.lineTo(W-72,y0);g.stroke();
+    tx(q.k,72,y,400,40,'#15222f');tx(v[0].toFixed(q.d)+q.u,560,y,400,36,'#4c5f70','right');tx(v[v.length-1].toFixed(q.d)+q.u,800,y,700,46,'#a8371b','right');
+    if(v.length>1){const lo=Math.min(...v),hi=Math.max(...v),h=rh*.45,X=k=>835+k*170/(v.length-1),Y=x=>y0+rh*.28+(hi===lo?h/2:h-(x-lo)/(hi-lo)*h);g.strokeStyle=g.fillStyle='#a8371b';g.lineWidth=5;g.lineJoin='round';g.beginPath();v.forEach((x,k)=>k?g.lineTo(X(k),Y(x)):g.moveTo(X(k),Y(x)));g.stroke();g.beginPath();g.arc(X(v.length-1),Y(v[v.length-1]),9,0,7);g.fill()}});
+  return cv}
+function shareView(R,C){const cv=shareCanvas(R,C),el=$('#pHist'),name=`jigoe-mix-${ymd()}.png`;
+  el.innerHTML=`<h2 style="margin-top:0">共有用の画像</h2><img src="${cv.toDataURL()}" alt="推移をまとめた画像" style="width:100%;border:1px solid var(--line);border-radius:8px"><p class="sub">むせの記録は画像に入っていません。</p><button class="go" id="sh">共有する</button><div class="btns"><button id="sv">画像を保存する</button><button id="bk">記録に戻る</button></div>`;
+  $('#sv').onclick=()=>cv.toBlob(b=>dl(b,name));$('#bk').onclick=()=>hist();
+  $('#sh').onclick=()=>cv.toBlob(async b=>{const f=new File([b],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else dl(b,name)});scrollTo(0,0)}
+const okTr=t=>t&&['m','l','h'].every(k=>Array.isArray(t[k])&&t[k].every(ok))&&t.m.length===t.l.length&&t.m.length===t.h.length;
+function clean(r){ // 読み込んだ記録から、決まった項目だけを数字として取り出す
+  if(!r||![r.ts,r.note,r.sec,r.noise].every(ok))throw 0;const n=v=>ok(v)?v:undefined,lv=v=>[0,1,2].includes(v)?v:undefined,T=a=>(Array.isArray(a)?a:[]).map(t=>{if(!okTr(t.tr))throw 0;return{tr:{m:t.tr.m,l:t.tr.l,h:t.tr.h},c:lv(t.c)||0}});
+  return{v:1,ts:r.ts,note:r.note,sec:r.sec,noise:r.noise,place:r.place===1?1:0,agc:r.agc===true,feel:n(r.feel),tired:lv(r.tired),cough0:lv(r.cough0),w:T(r.w),h:T(r.h),
+    ...(r.breath?{breath:{s:n(r.breath.s),a:n(r.breath.a),am:n(r.breath.am)}}:{}),...(r.atk?{atk:{n:n(r.atk.n)||0,rise:n(r.atk.rise),sd:n(r.atk.sd)}}:{}),...(Array.isArray(r.easy)?{easy:r.easy.map(e=>({sec:n(e.sec),m:n(e.m)||0}))}:{})}}
+function hist(){
+  const C=cfg(),R=db.recs,N=R.filter(r=>r.note===C.note&&r.sec===C.sec),el=$('#pHist');let run=0;for(let i=R.length-1;i>=0&&sum(R[i]).cough===0;i--)run++;
+  el.innerHTML=msgHtml()+(R.length?`<p><b>むせなし：${run}回連続</b><br><span class="sub">白抜きの点は、むせた日です。</span></p>${N.length?'<div class="btns"><button id="sp">共有用の画像を作る</button></div>':`<p>${jpName(C.note)}の記録はまだありません。</p>`}
+  ${MET.map(([k,f,u,d],i)=>`<h2>${k}（${u}）</h2>${chart(i<2?N:R,f,u,d)}`).join('')}
+  <h2>一覧</h2><table><thead><tr><th scope="col">日時</th><th scope="col">幅</th><th scope="col">保つ</th><th scope="col">体感</th><th></th></tr></thead><tbody>${[...R].reverse().map(r=>{const Q=sum(r);return `<tr><td>${clk(r.ts)}<br><span class="sub">${[jpName(r.note),PLACES[r.place||0],Q.cough?COUGH[Q.cough]:''].filter(Boolean).join('、')}</span></td><td>${f1(Q.width)}</td><td>${f1(Q.hold)}</td><td>${r.feel==null?'—':r.feel+'%'}</td><td><button data-o="${r.ts}">開く</button> <button data-d="${r.ts}">消す</button></td></tr>`}).join('')}</tbody></table>`:'<h2 style="margin-top:0">まだ記録がありません</h2><p>「録る」で測ると、ここに推移が出ます。</p>')+
+  `<h2>設定</h2><label class="row" style="justify-content:space-between">目標の高さ<select id="nt" style="font:inherit;min-height:44px;padding:4px 8px">${[...Array(13)].map((_,i)=>62+i).map(v=>`<option value="${v}" ${v===C.note?'selected':''}>${jpName(v)}</option>`).join('')}</select></label><p class="sub">変えると、幅と保つは新しい高さで比べ直します。</p>
+  <h2>書き出し</h2><p>記録はこのブラウザの中だけにあります。ときどき書き出してください。</p><div class="btns">${R.length?'<button id="ex">書き出す</button>':''}<button id="ij">読み込む</button></div><input type="file" id="fj" accept=".json,application/json" hidden>`;
+  if($('#sp'))$('#sp').onclick=()=>shareView(N,C);$('#nt').onchange=e=>{db.cfg={...C,note:+e.target.value};save();hist()};
+  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>result(R.find(r=>r.ts==b.dataset.o)));
+  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.textContent==='消す'){b.textContent='本当に消す';setTimeout(()=>b.textContent='消す',3000);return}db.recs=R.filter(r=>r.ts!=b.dataset.d);save();hist()});
+  el.querySelectorAll('g[data-tip]').forEach(g=>g.onclick=g.onpointerenter=g.onfocus=()=>{g.closest('svg').nextElementSibling.textContent=g.dataset.tip});
+  if($('#ex'))$('#ex').onclick=()=>{db.lastExport=Date.now();save();dl(new Blob([JSON.stringify(db)],{type:'application/json'}),`jigoe-mix-${ymd()}.json`)};
+  $('#ij').onclick=()=>$('#fj').click();$('#fj').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.recs))throw 0;const has=new Set(R.map(r=>r.ts)),add=j.recs.map(clean).filter(r=>!has.has(r.ts));add.forEach(sum);db.recs=[...R,...add].sort((a,b)=>a.ts-b.ts);if(save())alertMsg=`${add.length}件を読み込みました。`}catch(x){alertMsg='このファイルは読み込めません。このツールで書き出した .json を選んでください。'}hist()};
+}
+show('Home');
+</script></body></html>
