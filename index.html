@@ -41,7 +41,7 @@ footer{padding-block:28px 40px;color:var(--mut);font-size:13px}
   <p>歌の練習のために自作した道具を集めたページです。マイクを使って、自分の声を目で確かめながら練習します。「試作」はまだ調整中のものです。</p>
 </header>
 <main>
-<ul>
+<ul id="list">
   <li><a class="card main" href="fake-drill.html">
     <div class="head"><h2>フェイク・ドリル</h2><span class="tag live">公開中</span></div>
     <p>歌の細かい節回し（フェイク）を、ゆっくりから少しずつ速くして練習します。1音ずつ○×で答え合わせ。イヤホンを使ってください。</p>
@@ -62,9 +62,42 @@ footer{padding-block:28px 40px;color:var(--mut);font-size:13px}
     <p>同じ歌詞を「話す」と「歌う」で録って、舌の動きや音の長さがどう変わるかを比べます。</p>
     <span class="go">開く →</span>
   </a></li>
+  <li><a class="card" href="lip-roll.html">
+    <div class="head"><h2>リップロール記録</h2><span class="tag">試作</span></div>
+    <p>高い音のリップロールを録って、長さ・音程の下がり・頂点の高さを日ごとに記録します。</p>
+    <span class="go">開く →</span>
+  </a></li>
+  <li><a class="card" href="jigoe-mix.html">
+    <div class="head"><h2>地声・ミックス記録</h2><span class="tag">試作</span></div>
+    <p>軽い声出しで整えてから、強い地声を「弱める」「保つ」の2つで測って記録します。</p>
+    <span class="go">開く →</span>
+  </a></li>
 </ul>
 </main>
 <footer>表示される数値はあくまで目安です。医療的な検査や診断の代わりにはなりません。利用によって生じた結果について責任は負いません。</footer>
 </div>
+<script>
+// 上のカードにないHTMLをGitHubで見つけたら、自動でカードを足す。
+// 名前は <title>、説明は <meta name="description"> から取る。
+// 載せたくないファイルはHIDEに書くか、そのHTMLに <meta name="tool" content="hidden"> を入れる。
+{
+const REPO='capy-baron/testapp',HIDE=['index.html','high-check.html'];
+const list=document.getElementById('list'),have=new Set([...list.querySelectorAll('a')].map(a=>a.getAttribute('href')));
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+(async()=>{
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/`);if(!r.ok)return;
+  const files=(await r.json()).filter(f=>f.type==='file'&&/\.html$/.test(f.name)&&!HIDE.includes(f.name)&&!have.has(f.name));
+  const cards=await Promise.all(files.map(async f=>{try{
+    const p=await fetch(encodeURIComponent(f.name));if(!p.ok)return null;
+    const d=new DOMParser().parseFromString(await p.text(),'text/html'),m=n=>d.querySelector(`meta[name="${n}"]`)?.content||'';
+    if(!d.title||m('tool')==='hidden')return null;
+    const a=el('a','card'),h=el('div','head'),li=el('li');a.href=encodeURIComponent(f.name);
+    h.append(el('h2','',d.title),m('tool')==='live'?el('span','tag live','公開中'):el('span','tag','試作'));a.append(h);
+    if(m('description'))a.append(el('p','',m('description')));a.append(el('span','go','開く →'));li.append(a);return li;
+  }catch(e){return null}}));
+  list.append(...cards.filter(Boolean));
+})().catch(()=>{});
+}
+</script>
 </body>
 </html>
